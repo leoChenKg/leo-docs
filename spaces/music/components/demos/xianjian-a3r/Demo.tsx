@@ -82,7 +82,7 @@ export default function GuitarDemo() {
         }}>
           {scaleMode ? '点弦听音' : 'C → G → Am → F'}
           <Box component="span" sx={{ ml: 1.5, color: '#c1bfbc', fontWeight: 400 }}>
-            {scaleMode ? '拖动选框换把位' : '各 4 拍'}
+            {scaleMode ? '点左侧弹空弦' : '各 4 拍'}
           </Box>
         </Typography>
         {/* Leave the player its 340px minimum height on short landscape screens, plus the divider. */}

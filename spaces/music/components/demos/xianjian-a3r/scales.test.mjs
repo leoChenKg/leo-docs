@@ -43,12 +43,23 @@ test('All 48 scales sound the intended intervals and use unique note letters', (
   }
 });
 
-test('Each mobile and desktop fret range can play a complete octave from its lowest tonic', () => {
+test('The full fretboard always includes open strings and fret 20, even from a high position', () => {
+  for (const width of [320, 375, 559, 560, 768, 1280]) {
+    const segment = music.fretRange(width, 15, false);
+    assert.equal(segment.span, width < 560 ? 6 : 8);
+    assert.equal(segment.first + segment.span - 1, 20);
+    const full = music.fretRange(width, segment.first, true);
+    assert.equal(full.first, 0);
+    assert.equal(full.span, 21);
+  }
+});
+
+test('Each mobile, desktop and full fret range can play a complete octave from its lowest tonic', () => {
   const tuning = [40, 45, 50, 55, 59, 64];
   for (const [type, steps] of Object.entries(intervals)) {
     for (let root = 0; root < 12; root++) {
       const tones = music.scaleTones(root, type);
-      for (const span of [6, 8]) {
+      for (const span of [6, 8, 21]) {
         for (let start = 0; start <= 21 - span; start++) {
           const positions = tuning.flatMap((open, i) => Array.from({ length: span }, (_, index) => {
             const f = start + index;

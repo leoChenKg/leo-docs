@@ -101,7 +101,8 @@ header .xj-switch button {
   font-weight: 600;
   box-shadow: 0 1px 3px #00000014;
 }
-header .xj-switch button[aria-pressed='true'] {
+header .xj-switch button[aria-pressed='true'],
+.xj-switch [data-range][aria-pressed='true'] {
   color: var(--brass-ink);
 }
 .xj-play {
@@ -251,9 +252,6 @@ header .xj-switch button[aria-pressed='true'] {
   left: 0;
   white-space: nowrap;
 }
-.xj-blank .xj-counts:before {
-  content: '弦号';
-}
 .xj-counts .xj-on {
   color: var(--brass-ink);
   font-weight: 700;
@@ -357,6 +355,10 @@ header .xj-switch button[aria-pressed='true'] {
   transform: translateY(3px);
   color: #e5d3b9;
 }
+button.xj-tuning.playing {
+  color: var(--brass-ink);
+  background: #49301e;
+}
 .xj-cell {
   position: relative;
   isolation: isolate;
@@ -429,6 +431,15 @@ header .xj-switch button[aria-pressed='true'] {
 }
 .xj-cell.playing .xj-pin:not(.out) {
   background: var(--brass);
+}
+.xj-cell.playing {
+  z-index: 1;
+}
+.xj-full .xj-map-caption {
+  margin-bottom: 0;
+}
+.xj-full:not(.xj-live) {
+  --size: clamp(12px, (100vw - var(--left)) / 21 - 7px, 28px);
 }
 .xj-status {
   display: flex;
@@ -565,6 +576,7 @@ header .xj-switch button[aria-pressed='true'] {
   .xj-sel select:hover,
   button:not(:disabled):is(
       [data-label],
+      [data-range],
       [data-mode],
       [data-tone],
       [data-chord],
@@ -576,6 +588,10 @@ header .xj-switch button[aria-pressed='true'] {
   }
   .xj-play:hover {
     filter: brightness(1.06);
+  }
+  button.xj-tuning:hover {
+    color: var(--brass-ink);
+    background: #37251b;
   }
   .xj-cell:not(:disabled):hover .xj-pin {
     transform: scale(1.08);
@@ -601,6 +617,14 @@ header .xj-switch button[aria-pressed='true'] {
     width: 44px;
   }
 }
+@media (max-width: 640px) {
+  .xj-tools .xj-labels {
+    flex-basis: 100%;
+  }
+  .xj-tools .xj-switch button {
+    flex: auto;
+  }
+}
 @media (max-width: 545px) {
   .xj-app {
     --inset: 12px;
@@ -619,10 +643,6 @@ header .xj-switch button[aria-pressed='true'] {
   }
   .xj-tools {
     padding: 12px var(--inset) 10px;
-  }
-  .xj-tools .xj-switch,
-  .xj-tools .xj-switch button {
-    flex: auto;
   }
   .xj-keyset {
     gap: 5px;
@@ -762,7 +782,7 @@ header .xj-switch button[aria-pressed='true'] {
   width: var(--left);
   height: var(--spacing);
   font-size: min(15px, var(--spacing));
-  pointer-events: none;
+  pointer-events: auto;
 }
 .xj-live .xj-tuning sub {
   font-size: 0.72em;
@@ -778,6 +798,10 @@ header .xj-switch button[aria-pressed='true'] {
   height: var(--pin);
   font-size: calc(var(--pin) * 0.47);
 }
+.xj-full.xj-live .xj-pin {
+  font-size: clamp(9px, var(--pin) * 0.58, 13px);
+  letter-spacing: -0.04em;
+}
 .xj-live .xj-pin.root {
   box-shadow:
     0 0 0 1px #472a18,
@@ -791,6 +815,47 @@ header .xj-switch button[aria-pressed='true'] {
 }
 .xj-live .xj-cell[data-open] {
   pointer-events: auto;
+}
+/* A single revealed note stays readable even when the 3D neck is zoomed out. */
+.xj-blank .xj-cell.playing .xj-answer {
+  --answer-size: var(--pin, max(26px, var(--size)));
+  width: max(20px, var(--answer-size));
+  height: max(20px, var(--answer-size));
+  font-size: clamp(11px, var(--answer-size) * 0.5, 13px);
+  pointer-events: none;
+}
+.xj-live .xj-cell.playing .xj-answer {
+  outline-width: 1px;
+  outline-offset: 1px;
+}
+@media (max-width: 760px) {
+  .xj-full:not(.xj-live) .xj-pin {
+    font-size: clamp(9px, 1.8vw, 12px);
+    letter-spacing: -0.04em;
+  }
+  .xj-full .xj-counts [data-fret] {
+    font-size: clamp(9px, 2.5vw, 12px);
+  }
+  .xj-full .xj-fret:before {
+    left: -1px;
+    width: 2px;
+  }
+  .xj-full .xj-fret.open:before {
+    left: -2px;
+    width: 4px;
+  }
+  .xj-full .xj-pin.root {
+    box-shadow: 0 0 0 1px #472a18, 0 0 0 2px var(--brass);
+  }
+  .xj-full .xj-cell.playing .xj-pin {
+    outline-width: 1px;
+    outline-offset: 1px;
+  }
+  .xj-full:not(.xj-live) .xj-strings.dot .xj-pin:not(.out) {
+    width: min(12px, var(--size));
+    height: min(12px, var(--size));
+    font-size: 0;
+  }
 }
 .xj-live .camera {
   bottom: 8px;

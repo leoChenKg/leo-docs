@@ -1450,7 +1450,11 @@ a {
             <option value="minor5">小调五声音阶</option>
           </select><svg class="ic" aria-hidden="true"><use href="#chevron"/></svg></label>
         </div>
-        <div class="xj-switch" role="group" aria-label="指板标记">
+        <div class="xj-switch" role="group" aria-label="指板范围">
+          <button type="button" data-range="segment" aria-pressed="true">分段</button>
+          <button type="button" data-range="full" aria-pressed="false">全指板</button>
+        </div>
+        <div class="xj-switch xj-labels" role="group" aria-label="指板标记">
           <button type="button" data-label="name" aria-pressed="true">音名</button>
           <button type="button" data-label="degree">级数</button>
           <button type="button" data-label="dot">圆点</button>
@@ -1474,7 +1478,7 @@ a {
       </div>
       <div class="xj-locator">
         <div class="xj-map-caption">
-          <span>全指板</span><span class="xj-span"></span>
+          <span>显示范围</span><span class="xj-span"></span>
           <button type="button" class="xj-model" aria-pressed="false" hidden>
             <svg class="ic" aria-hidden="true"><use href="#orbit"/></svg>3D 指板
           </button>

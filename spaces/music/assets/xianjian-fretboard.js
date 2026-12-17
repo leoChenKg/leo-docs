@@ -43,13 +43,22 @@ function pitch(name, midi) {
 }
 
 function ascendingOctave(positions, tones) {
-  // Every 6- or 8-fret window spans a continuous range of at least two octaves.
+  // Even the smallest six-fret window covers at least two octaves.
   const start = Math.min(...positions.filter((p) => p.t?.step === 0).map((p) => p.m));
   const byPitch = new Map();
   for (const p of positions) {
     if (!byPitch.has(p.m) || p.f < byPitch.get(p.m).f) byPitch.set(p.m, p);
   }
   return [...tones.map((t) => t.step), 12].map((step) => byPitch.get(start + step));
+}
+
+const fretCount = 21; // Open strings (0) through fret 20.
+const compactTicks = [0, 3, 5, 7, 9, 12, 15, 17, 20];
+
+function fretRange(width, start, full) {
+  const span = full ? fretCount : width >= 560 ? 8 : 6;
+  const first = Math.max(0, Math.min(start, fretCount - span));
+  return { first, span };
 }
 
 function createFretboard(player) {
@@ -69,15 +78,21 @@ function createFretboard(player) {
   const tip = one('#tip');
   const nodeMap = new Map();
   const fingers = new Map();
-  const state = { mode: 'guitar', pc: 0, type: 'major', label: 'name', start: 0, solo: null, live: false };
+  const answer = field('span', 'xj-pin xj-answer');
+  const state = {
+    mode: 'guitar', pc: 0, type: 'major', label: 'name', start: 0, solo: null, live: false,
+    range: new URLSearchParams(location.search).get('range') === 'full' ? 'full' : 'segment',
+  };
   const isScale = () => state.mode === 'scale';
   const isBlank = () => isScale() && state.label === 'blank';
+  const isFull = () => isScale() && state.range === 'full';
   const scaleName = () => tones[0].name + ' ' + kind.selectedOptions[0].textContent;
   const active = () => state.mode !== 'guitar';
   const pressed = (el, value) => el.setAttribute('aria-pressed', String(value));
   const stringPosition = (i, f) => 6 - i + ' 弦 · ' + (f ? f + ' 品' : '空弦');
   const clamp = (n, low, high) => Math.max(low, Math.min(n, high));
   let width,
+    first,
     span,
     positions = [],
     tones = [];
@@ -143,6 +158,7 @@ function createFretboard(player) {
 
   function drawControls() {
     app.classList.toggle('xj-blank', isBlank());
+    app.classList.toggle('xj-full', isFull());
     one('.xj-tools').hidden = one('.xj-locator').hidden = !isScale();
     one('.xj-notes').hidden = !isScale() || isBlank();
     one('.xj-grip').hidden = isScale();
@@ -167,6 +183,7 @@ function createFretboard(player) {
       return;
     }
 
+    all('[data-range]').forEach((b) => pressed(b, b.dataset.range === state.range));
     all('[data-label]').forEach((b) => pressed(b, b.dataset.label === state.label));
     const keys = keyNames(state.type);
     if (tonic.options[1]?.text !== keys[1]) {
@@ -206,11 +223,15 @@ function createFretboard(player) {
 
   function drawNeck() {
     const blank = isBlank();
-    const left = isScale() ? state.start : 0;
-    const frets = Array.from({ length: span }, (_, index) => left + index);
+    const frets = Array.from({ length: span }, (_, index) => first + index);
     // The 0 column is an independent playing area to the left of the nut.
-    const widthUnit = (f) => (f === 0 ? 0.87 : 2 ** (-(f - left - 1) / 12));
-    app.style.setProperty('--grid', frets.map((f) => widthUnit(f).toFixed(3) + 'fr').join(' '));
+    const widthUnit = (f) => (f === 0 ? 0.87 : 2 ** (-(f - first - 1) / 12));
+    // Reserve room for the answer at fret 20. On narrow screens give each fret an equal target.
+    const minWidth = isFull() ? 40 : 0;
+    const columns = isFull() && width < 900
+      ? 'repeat(' + span + ', minmax(0, 1fr)) clamp(0px, 19px - 2vw, 13px)'
+      : frets.map((f) => 'minmax(' + minWidth + 'px, ' + widthUnit(f).toFixed(3) + 'fr)').join(' ');
+    app.style.setProperty('--grid', columns);
     const lines = one('.xj-frets');
     counts.replaceChildren();
     lines.replaceChildren();
@@ -239,10 +260,14 @@ function createFretboard(player) {
       row.style.setProperty('--gauge', [4.3, 3.7, 3.1, 2.6, 2, 1.5][i] + 'px');
       const note = names[tuning[i] % 12],
         openPitch = pitch(note, tuning[i]);
-      const label = field('span', 'xj-tuning', blank ? 6 - i : note);
-      if (!blank) label.append(field('sub', '', openPitch.slice(note.length)));
+      const label = field(isScale() ? 'button' : 'span', 'xj-tuning', note);
+      label.append(field('sub', '', openPitch.slice(note.length)));
+      if (isScale()) {
+        label.setAttribute('aria-label', '弹奏第 ' + (6 - i) + ' 弦空弦 ' + openPitch);
+        label.onclick = () => playOne(locate(i, 0));
+      }
       row.setAttribute('role', 'group');
-      row.setAttribute('aria-label', '第 ' + (6 - i) + ' 弦' + (blank ? '' : '，空弦音 ' + openPitch));
+      row.setAttribute('aria-label', '第 ' + (6 - i) + ' 弦，空弦音 ' + openPitch);
       row.append(label);
       for (const f of frets) {
         const p = locate(i, f);
@@ -286,17 +311,19 @@ function createFretboard(player) {
   }
 
   function drawLocator() {
-    const { start } = state;
-    rail.max = 21 - span;
-    rail.value = start;
-    rail.style.setProperty('--thumb', (span / 21) * 100 + '%');
-    rail.setAttribute('aria-valuetext', start + ' 到 ' + (start + span - 1) + ' 品');
-    one('.xj-left').disabled = start === 0;
-    one('.xj-right').disabled = start === 21 - span;
-    one('.xj-span').textContent = start + ' – ' + (start + span - 1) + ' 品';
-    const ticks = width < 475 ? [0, 3, 5, 7, 9, 12, 15, 17, 20] : [0, 3, 5, 7, 9, 12, 15, 17, 19, 20];
+    const last = first + span - 1;
+    one('.xj-span').textContent = first + ' – ' + last + ' 品';
+    one('.xj-map-row').hidden = isFull();
+    if (isFull()) return;
+    rail.max = fretCount - span;
+    rail.value = first;
+    rail.style.setProperty('--thumb', (span / fretCount) * 100 + '%');
+    rail.setAttribute('aria-valuetext', first + ' 到 ' + last + ' 品');
+    one('.xj-left').disabled = first === 0;
+    one('.xj-right').disabled = last === fretCount - 1;
+    const ticks = width < 475 ? compactTicks : [...compactTicks, 19];
     one('.xj-ticks').replaceChildren(
-      ...Array.from({ length: 21 }, (_, f) => field('span', '', ticks.includes(f) ? f : '')),
+      ...Array.from({ length: fretCount }, (_, f) => field('span', '', ticks.includes(f) ? f : '')),
     );
   }
 
@@ -355,7 +382,7 @@ function createFretboard(player) {
     c.fillRect(0, 0, w, h);
   }
   function mini() {
-    if (!isScale()) return;
+    if (!isScale() || isFull()) return;
     const p = pen(one('.xj-mini'));
     if (!p) return;
     const { c, w, h } = p;
@@ -366,16 +393,16 @@ function createFretboard(player) {
       gold = color('--window'),
       ground = color('--rail');
     c.fillStyle = strings;
-    for (let j = 1; j < 21; j++) c.fillRect((j * w) / 21 - 0.32, 0, 0.64, h);
+    for (let j = 1; j < fretCount; j++) c.fillRect((j * w) / fretCount - 0.32, 0, 0.64, h);
     for (let i = 0; i < 6; i++) {
       const y = 6 + ((5 - i) * (h - 12)) / 5;
       c.fillStyle = strings;
       c.fillRect(0, y - 0.33, w, 0.66);
       if (isBlank()) continue;
-      for (let f = 0; f <= 20; f++) {
+      for (let f = 0; f < fretCount; f++) {
         const t = tones.find((t) => t.pc === (tuning[i] + f) % 12);
         if (!t) continue;
-        const x = ((0.5 + f) * w) / 21;
+        const x = ((0.5 + f) * w) / fretCount;
         c.globalAlpha = state.solo != null && state.solo !== t.pc ? 0.23 : 1;
         const playing = picked && picked.f === f && picked.i === i;
         c.fillStyle = playing || !t.step ? gold : pearl;
@@ -403,6 +430,15 @@ function createFretboard(player) {
       button.classList.toggle('xj-now', picked?.m % 12 === pc);
     });
     all('[data-fret]').forEach((el) => el.classList.toggle('xj-on', picked?.f === Number(el.dataset.fret)));
+    all('.xj-tuning').forEach((el, row) => {
+      el.classList.toggle('playing', isScale() && picked?.f === 0 && picked.i === tuning.length - 1 - row);
+    });
+    // Move a single answer between frets. Hover and automatic playback reveal nothing.
+    answer.remove();
+    if (isBlank() && picked) {
+      answer.textContent = picked.name;
+      nodeMap.get(picked.key)?.append(answer);
+    }
     for (const p of positions) {
       const cell = nodeMap.get(p.key);
       cell.classList.toggle('playing', picked?.key === p.key);
@@ -462,10 +498,10 @@ function createFretboard(player) {
   const neckView = {
     frame(guitar, camera, w, h, tilt, turn, zoom, dx, dy) {
       const { fretX } = player;
-      const left = fretX(state.start - 1);
-      const right = fretX(state.start + span - 1);
+      const left = fretX(first - 1);
+      const right = fretX(first + span - 1);
       const inset = parseFloat(getComputedStyle(counts).paddingLeft);
-      const pixels = Math.min((w - inset - 20) / (left - right), (h - 50) / 0.62) * zoom;
+      const pixels = Math.min((w - inset - (isFull() ? 36 : 20)) / (left - right), (h - 50) / 0.62) * zoom;
       guitar.rotation.set(-tilt, -turn, Math.PI, 'ZXY');
       camera.zoom = (2 * camera.position.z * Math.tan((camera.fov * Math.PI) / 360) * pixels) / h;
       camera.updateProjectionMatrix();
@@ -488,17 +524,18 @@ function createFretboard(player) {
         cell.style.top = top + 'px';
         cell.style.setProperty('--spacing', spacing + 'px');
         cell.style.setProperty('--pin', clamp(spacing * 0.75, 3, 33) + 'px');
-        cell.classList.toggle('small', spacing < 23);
+        cell.classList.toggle('small', spacing < (isFull() ? 13 : 23));
         if (p.i === tuning.length - 1) {
-          const number = counts.children[p.f - state.start];
+          const number = counts.children[p.f - first];
           number.style.left = left + 'px';
-          number.hidden = left < margin;
+          number.hidden = left < margin || (isFull() && width < 620 && !compactTicks.includes(p.f));
         }
-        if (p.f === state.start) {
+        if (p.f === first) {
           const label = cell.parentElement.firstElementChild;
-          label.style.top = top + 'px';
-          label.style.setProperty('--spacing', spacing + 'px');
-          label.hidden = spacing < 8;
+          // Keep all six open-string labels legible when zooming out.
+          const labelSpacing = Math.max(spacing, 20);
+          label.style.top = top + (2.5 - p.i) * (labelSpacing - spacing) + 'px';
+          label.style.setProperty('--spacing', labelSpacing + 'px');
         }
       }
     },
@@ -506,8 +543,8 @@ function createFretboard(player) {
 
   function draw() {
     width = app.clientWidth;
-    span = width >= 560 ? 8 : 6;
-    state.start = clamp(state.start, 0, 21 - span);
+    ({ first, span } = fretRange(width, isScale() ? state.start : 0, isFull()));
+    if (isScale() && !isFull()) state.start = first;
     tones = scaleTones(state.pc, state.type);
     board.hidden = false;
     drawControls();
@@ -523,6 +560,13 @@ function createFretboard(player) {
   for (const button of all('[data-mode]')) {
     button.onclick = () => {
       if (button.dataset.mode !== state.mode) changeMode(button.dataset.mode);
+    };
+  }
+  for (const button of all('[data-range]')) {
+    button.onclick = () => {
+      if (state.range === button.dataset.range) return;
+      change({ range: button.dataset.range });
+      if (state.live) model.reset();
     };
   }
   for (const button of all('[data-label]')) {
@@ -551,8 +595,8 @@ function createFretboard(player) {
     event.preventDefault();
     const [i, f] = event.target.dataset.key.split('-').map(Number);
     const next = f + delta[1];
-    if (next < 0 || next > 20) return;
-    if (next < state.start || next >= state.start + span) move(state.start + delta[1]);
+    if (next < 0 || next >= fretCount) return;
+    if (next < first || next >= first + span) move(first + delta[1]);
     nodeMap.get(i + delta[0] + '-' + next)?.focus();
   });
   document.addEventListener('visibilitychange', () => {
