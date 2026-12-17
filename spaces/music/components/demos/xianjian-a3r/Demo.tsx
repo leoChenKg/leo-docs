@@ -80,9 +80,9 @@ export default function GuitarDemo() {
         <Typography variant="body2" sx={{
           color: '#f1bf7b', fontWeight: 600, whiteSpace: 'nowrap', '@media (max-width: 359px)': { fontSize: 12 },
         }}>
-          {scaleMode ? '金色双圈是主音' : 'C → G → Am → F'}
+          {scaleMode ? '点弦听音' : 'C → G → Am → F'}
           <Box component="span" sx={{ ml: 1.5, color: '#c1bfbc', fontWeight: 400 }}>
-            {scaleMode ? '点音名找同名音' : '各 4 拍'}
+            {scaleMode ? '拖动选框换把位' : '各 4 拍'}
           </Box>
         </Typography>
         {/* Leave the player its 340px minimum height on short landscape screens, plus the divider. */}

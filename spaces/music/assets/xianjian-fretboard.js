@@ -71,6 +71,8 @@ function createFretboard(player) {
   const fingers = new Map();
   const state = { mode: 'guitar', pc: 0, type: 'major', label: 'name', start: 0, solo: null, live: false };
   const isScale = () => state.mode === 'scale';
+  const isBlank = () => isScale() && state.label === 'blank';
+  const scaleName = () => tones[0].name + ' ' + kind.selectedOptions[0].textContent;
   const active = () => state.mode !== 'guitar';
   const pressed = (el, value) => el.setAttribute('aria-pressed', String(value));
   const stringPosition = (i, f) => 6 - i + ' 弦 · ' + (f ? f + ' 品' : '空弦');
@@ -140,7 +142,9 @@ function createFretboard(player) {
   }
 
   function drawControls() {
-    one('.xj-tools').hidden = one('.xj-notes').hidden = one('.xj-locator').hidden = !isScale();
+    app.classList.toggle('xj-blank', isBlank());
+    one('.xj-tools').hidden = one('.xj-locator').hidden = !isScale();
+    one('.xj-notes').hidden = !isScale() || isBlank();
     one('.xj-grip').hidden = isScale();
     if (!isScale()) {
       const row = one('.xj-chords');
@@ -163,13 +167,17 @@ function createFretboard(player) {
       return;
     }
 
-    one('.xj-legend').innerHTML = '<span><i class="xj-tonic"></i>主音</span><span><i></i>其余音级</span>';
     all('[data-label]').forEach((b) => pressed(b, b.dataset.label === state.label));
     const keys = keyNames(state.type);
     if (tonic.options[1]?.text !== keys[1]) {
       tonic.replaceChildren(...keys.map((name, index) => new Option(name, String(index))));
     }
     tonic.value = String(state.pc);
+    if (isBlank()) {
+      one('.xj-legend').textContent = scaleName();
+      return;
+    }
+    one('.xj-legend').innerHTML = '<span><i class="xj-tonic"></i>主音</span><span><i></i>其余音级</span>';
     const row = one('.xj-notes');
     const signature = state.type + '-' + state.pc;
     if (row.dataset.tones === signature) return;
@@ -197,6 +205,7 @@ function createFretboard(player) {
   }
 
   function drawNeck() {
+    const blank = isBlank();
     const left = isScale() ? state.start : 0;
     const frets = Array.from({ length: span }, (_, index) => left + index);
     // The 0 column is an independent playing area to the left of the nut.
@@ -230,10 +239,10 @@ function createFretboard(player) {
       row.style.setProperty('--gauge', [4.3, 3.7, 3.1, 2.6, 2, 1.5][i] + 'px');
       const note = names[tuning[i] % 12],
         openPitch = pitch(note, tuning[i]);
-      const label = field('span', 'xj-tuning', note);
-      label.append(field('sub', '', openPitch.slice(note.length)));
+      const label = field('span', 'xj-tuning', blank ? 6 - i : note);
+      if (!blank) label.append(field('sub', '', openPitch.slice(note.length)));
       row.setAttribute('role', 'group');
-      row.setAttribute('aria-label', '第 ' + (6 - i) + ' 弦，空弦音 ' + openPitch);
+      row.setAttribute('aria-label', '第 ' + (6 - i) + ' 弦' + (blank ? '' : '，空弦音 ' + openPitch));
       row.append(label);
       for (const f of frets) {
         const p = locate(i, f);
@@ -262,8 +271,8 @@ function createFretboard(player) {
         }
         cell.dataset.key = p.key;
         if (!f) cell.dataset.open = '';
-        cell.setAttribute('aria-label', stringPosition(i, f) + '，' + p.full + '，' + info);
-        cell.append(field('span', 'xj-pin' + pin, text));
+        cell.setAttribute('aria-label', stringPosition(i, f) + (blank ? '' : '，' + p.full + '，' + info));
+        if (!blank) cell.append(field('span', 'xj-pin' + pin, text));
         if (!cell.disabled) {
           positions.push(p);
           nodeMap.set(p.key, cell);
@@ -362,6 +371,7 @@ function createFretboard(player) {
       const y = 6 + ((5 - i) * (h - 12)) / 5;
       c.fillStyle = strings;
       c.fillRect(0, y - 0.33, w, 0.66);
+      if (isBlank()) continue;
       for (let f = 0; f <= 20; f++) {
         const t = tones.find((t) => t.pc === (tuning[i] + f) % 12);
         if (!t) continue;
@@ -407,7 +417,7 @@ function createFretboard(player) {
     } else if (state.solo !== null) {
       const count = positions.filter((p) => p.t?.pc === state.solo).length;
       detail.textContent = tones.find((t) => t.pc === state.solo).name + ' · 当前 ' + count + ' 处';
-    } else detail.textContent = tones[0].name + ' ' + kind.selectedOptions[0].textContent;
+    } else detail.textContent = isBlank() ? '' : scaleName();
     mini();
   }
 
@@ -438,8 +448,9 @@ function createFretboard(player) {
         light();
         return;
       }
-      picked = path[index];
-      player.play(picked.i, picked.f, isScale() ? 0.84 : 0.72);
+      const note = path[index];
+      picked = isBlank() ? null : note;
+      player.play(note.i, note.f, isScale() ? 0.84 : 0.72);
       light();
       timer = setTimeout(() => next(index + 1), index === path.length - 1 ? 730 : delay);
     }
@@ -517,6 +528,10 @@ function createFretboard(player) {
   for (const button of all('[data-label]')) {
     button.onclick = () => {
       state.label = button.dataset.label;
+      if (isBlank()) {
+        state.solo = null;
+        picked = null;
+      }
       draw();
     };
   }
@@ -552,7 +567,8 @@ function createFretboard(player) {
   new ResizeObserver(wood).observe(one('.xj-grain'));
 
   one('.xj-modes').hidden = false;
-  if (location.hash === '#scale') changeMode('scale');
+  if (location.hash === '#scale-blank') state.label = 'blank';
+  if (location.hash === '#scale' || location.hash === '#scale-blank') changeMode('scale');
   return {
     get active() {
       return active();

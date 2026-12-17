@@ -125,6 +125,7 @@ header .xj-switch button[aria-pressed='true'] {
 }
 .xj-tools {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 10px;
   align-items: center;
@@ -162,17 +163,43 @@ header .xj-switch button[aria-pressed='true'] {
   pointer-events: none;
   color: var(--sub);
 }
+/* Keep the strings in place when switching between practice and answers. */
+.xj-recall {
+  display: none;
+  align-items: center;
+  gap: 16px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.xj-blank .xj-recall {
+  display: flex;
+}
+.xj-recall:before,
+.xj-recall:after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: var(--stroke);
+}
+.xj-recall,
+.xj-notes,
+.xj-chords {
+  margin: 0 var(--inset) 10px;
+}
 .xj-notes,
 .xj-chords {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
-  margin: 0 var(--inset) 10px;
 }
+.xj-recall,
 .xj-notes button,
 .xj-chords button {
   height: 42px;
+}
+.xj-notes button,
+.xj-chords button {
   border-radius: 9px;
   gap: 8px;
   background: var(--tray);
@@ -223,6 +250,9 @@ header .xj-switch button[aria-pressed='true'] {
   position: absolute;
   left: 0;
   white-space: nowrap;
+}
+.xj-blank .xj-counts:before {
+  content: '弦号';
 }
 .xj-counts .xj-on {
   color: var(--brass-ink);
@@ -590,6 +620,10 @@ header .xj-switch button[aria-pressed='true'] {
   .xj-tools {
     padding: 12px var(--inset) 10px;
   }
+  .xj-tools .xj-switch,
+  .xj-tools .xj-switch button {
+    flex: auto;
+  }
   .xj-keyset {
     gap: 5px;
   }
@@ -605,8 +639,11 @@ header .xj-switch button[aria-pressed='true'] {
   .xj-notes {
     gap: 4px;
   }
+  .xj-recall,
   .xj-notes button {
     height: 48px;
+  }
+  .xj-notes button {
     flex-direction: column;
     gap: 0;
     font-size: 14px;
@@ -630,14 +667,7 @@ header .xj-switch button[aria-pressed='true'] {
     height: 25px;
   }
 }
-@media (max-width: 395px) {
-  .xj-app {
-    --inset: 9px;
-    --left: 40px;
-  }
-  .xj-counts:before {
-    font-size: 11px;
-  }
+@media (max-width: 435px) {
   .xj-tools {
     gap: 7px;
   }
@@ -645,13 +675,6 @@ header .xj-switch button[aria-pressed='true'] {
     min-width: 39px;
     padding: 0 7px;
     font-size: 12px;
-  }
-  .xj-play {
-    padding: 0 8px;
-  }
-  .xj-notes {
-    gap: 2px;
-    margin-inline: 3px;
   }
   .xj-sel select {
     font-size: 13px;
@@ -661,6 +684,22 @@ header .xj-switch button[aria-pressed='true'] {
   .xj-sel svg {
     width: 12px;
     right: 3px;
+  }
+}
+@media (max-width: 395px) {
+  .xj-app {
+    --inset: 9px;
+    --left: 40px;
+  }
+  .xj-counts:before {
+    font-size: 11px;
+  }
+  .xj-play {
+    padding: 0 8px;
+  }
+  .xj-notes {
+    gap: 2px;
+    margin-inline: 3px;
   }
   .xj-legend span {
     gap: 4px;
@@ -883,9 +922,11 @@ main:has(#xj-scale-view:not([hidden])) > #tip {
     --size: clamp(20px, var(--h) - 8px, 26px);
     --inset: 10px;
   }
+  .xj-recall,
   .xj-notes button {
     height: 34px;
   }
+  .xj-recall,
   .xj-notes {
     margin-bottom: 0;
   }
