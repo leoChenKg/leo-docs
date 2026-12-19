@@ -76,6 +76,9 @@ function createFretboard(player) {
   const play = one('.xj-play');
   const modelButton = one('.xj-model');
   const tip = one('#tip');
+  const exercise = one('#xj-exercise');
+  const studio = createPractice(player, one('#xj-practice'));
+  const modeButtons = all('.xj-modes [data-mode]');
   const nodeMap = new Map();
   const fingers = new Map();
   const answer = field('span', 'xj-pin xj-answer');
@@ -119,6 +122,7 @@ function createFretboard(player) {
     clearTimeout(timer);
     demo = false;
     picked = null;
+    studio.cancel();
     player.stop();
   }
 
@@ -134,10 +138,12 @@ function createFretboard(player) {
     state.mode = mode;
     state.live = live;
     state.solo = null;
-    all('[data-mode]').forEach((b) => pressed(b, b.dataset.mode === mode));
-    root.hidden = !active();
+    const practice = studio.has(mode);
+    modeButtons.forEach((b) => pressed(b, b.dataset.mode === mode));
+    exercise.value = practice ? mode : '';
+    root.hidden = !active() || practice;
     one('#console').hidden = active();
-    play.hidden = !active();
+    play.hidden = root.hidden;
     stage.hidden = active() && !live;
     app.classList.toggle('xj-live', live);
     pressed(modelButton, live);
@@ -146,7 +152,8 @@ function createFretboard(player) {
     if (active()) root.after(tip);
     else stage.append(tip);
     player.resetHands();
-    if (active()) {
+    studio.show(mode);
+    if (!root.hidden) {
       draw();
       root.scrollTop = 0;
     }
@@ -184,7 +191,7 @@ function createFretboard(player) {
     }
 
     all('[data-range]').forEach((b) => pressed(b, b.dataset.range === state.range));
-    all('[data-label]').forEach((b) => pressed(b, b.dataset.label === state.label));
+    all('.xj-labels [data-label]').forEach((b) => pressed(b, b.dataset.label === state.label));
     const keys = keyNames(state.type);
     if (tonic.options[1]?.text !== keys[1]) {
       tonic.replaceChildren(...keys.map((name, index) => new Option(name, String(index))));
@@ -467,7 +474,8 @@ function createFretboard(player) {
 
   function stop() {
     silence();
-    light();
+    if (studio.has(state.mode)) studio.refresh();
+    else light();
   }
 
   function playDemo() {
@@ -557,7 +565,8 @@ function createFretboard(player) {
     if (state.live) model.reset();
   }
 
-  for (const button of all('[data-mode]')) {
+  exercise.onchange = () => changeMode(exercise.value);
+  for (const button of modeButtons) {
     button.onclick = () => {
       if (button.dataset.mode !== state.mode) changeMode(button.dataset.mode);
     };
@@ -569,7 +578,7 @@ function createFretboard(player) {
       if (state.live) model.reset();
     };
   }
-  for (const button of all('[data-label]')) {
+  for (const button of all('.xj-labels [data-label]')) {
     button.onclick = () => {
       state.label = button.dataset.label;
       if (isBlank()) {
@@ -606,13 +615,19 @@ function createFretboard(player) {
     if (active()) stop();
   });
   new ResizeObserver(() => {
-    if (active() && width !== app.clientWidth) change({});
+    if (!root.hidden && width !== app.clientWidth) change({});
   }).observe(app);
   new ResizeObserver(wood).observe(one('.xj-grain'));
 
   one('.xj-modes').hidden = false;
-  if (location.hash === '#scale-blank') state.label = 'blank';
-  if (location.hash === '#scale' || location.hash === '#scale-blank') changeMode('scale');
+  const initial = location.hash.slice(1);
+  exercise.value = '';
+  if (initial === 'scale-blank') {
+    state.label = 'blank';
+    changeMode('scale');
+  } else if (modeButtons.some((button) => button.dataset.mode === initial)) {
+    changeMode(initial);
+  }
   return {
     get active() {
       return active();

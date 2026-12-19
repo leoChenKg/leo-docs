@@ -7,12 +7,27 @@ const article = { spaceSlug: 'music', relativePath: 'xianjian-a3r.md' };
 const instrument = resolveContentHref('./assets/xianjian-a3r.html', article, import.meta.env.BASE_URL);
 const poster = resolveContentHref('./assets/xianjian-a3r.jpg', article, import.meta.env.BASE_URL);
 
+const exercises = [
+  ['scale', '练习音阶'], ['caged', 'CAGED 指板'], ['find', '随机找音'],
+  ['interval', '音程探索'], ['triad', '三和弦'],
+] as const;
+const tips = {
+  guitar: ['C → G → Am → F', '各 4 拍'],
+  chord: ['点弦听音', '× 不弹'],
+  scale: ['点弦听音', '点左侧弹空弦'],
+  caged: ['CAGED', '选和弦和指型'],
+  find: ['随机找音', '看题目选音'],
+  interval: ['音程探索', '点指板选音'],
+  triad: ['三和弦', '听最低音'],
+};
+type Mode = keyof typeof tips;
+
 export default function GuitarDemo() {
-  const [entry, setEntry] = useState<'guitar' | 'scale' | null>(null);
-  const [scaleMode, setScaleMode] = useState(false);
+  const [entry, setEntry] = useState<Mode | null>(null);
+  const [mode, setMode] = useState<Mode>('guitar');
   const frame = useRef<HTMLIFrameElement>(null);
-  const open = (mode: 'guitar' | 'scale') => {
-    setScaleMode(mode === 'scale');
+  const open = (mode: Mode) => {
+    setMode(mode);
     setEntry(mode);
   };
   const close = () => setEntry(null);
@@ -22,7 +37,7 @@ export default function GuitarDemo() {
     // A sandboxed frame has an opaque origin. Only accept the mounted player's mode.
     function onMode(event: MessageEvent) {
       if (event.source && event.source === frame.current?.contentWindow && event.data?.type === 'xianjian:mode') {
-        setScaleMode(event.data.mode === 'scale');
+        if (Object.hasOwn(tips, event.data.mode)) setMode(event.data.mode);
       }
     }
     window.addEventListener('message', onMode);
@@ -53,10 +68,15 @@ export default function GuitarDemo() {
         <PlayArrowRounded />开始弹奏
       </Box>
     </ButtonBase>
-    <Stack direction="row" alignItems="center" flexWrap="wrap" columnGap={1.5} sx={{ mt: 1, containerType: 'inline-size' }}>
-      <Button size="small" aria-haspopup="dialog" startIcon={<MusicNoteRounded />} onClick={() => open('scale')}>
-        练习音阶
-      </Button>
+    <Stack direction="row" alignItems="center" flexWrap="wrap" columnGap={0.5} sx={{ mt: 1 }}>
+      {exercises.map(([id, label]) => (
+        <Button key={id} size="small" aria-haspopup="dialog" startIcon={id === 'scale' ? <MusicNoteRounded /> : undefined}
+          sx={{ minWidth: 0, minHeight: 40, textTransform: 'none' }} onClick={() => open(id)}>
+          {label}
+        </Button>
+      ))}
+    </Stack>
+    <Stack direction="row" alignItems="center" flexWrap="wrap" columnGap={1.5} sx={{ containerType: 'inline-size' }}>
       <Typography variant="caption" color="text.secondary"
         sx={{ '@container (max-width: 315px)': { order: 1, flexBasis: '100%' } }}>
         首次演奏加载约 6.4 MB
@@ -70,7 +90,7 @@ export default function GuitarDemo() {
     {/* Closing the player releases its audio and WebGL context. */}
     {entry && <Dialog fullScreen open onClose={close} aria-label="弦间 · Yamaha A3R 吉他练习" transitionDuration={0}
       slotProps={{ paper: { sx: { bgcolor: '#141517', color: '#f5f4f1' } } }}>
-      <Box component="iframe" ref={frame} title="弦间 3D 原声吉他" src={entry === 'scale' ? instrument + '#scale' : instrument}
+      <Box component="iframe" ref={frame} title="弦间 3D 原声吉他" src={entry === 'guitar' ? instrument : instrument + '#' + entry}
         sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" allowFullScreen
         onLoad={(event) => event.currentTarget.contentWindow?.focus()}
         sx={{ display: 'block', width: '100%', flex: 1, minHeight: 0, border: 0 }} />
@@ -80,9 +100,9 @@ export default function GuitarDemo() {
         <Typography variant="body2" sx={{
           color: '#f1bf7b', fontWeight: 600, whiteSpace: 'nowrap', '@media (max-width: 359px)': { fontSize: 12 },
         }}>
-          {scaleMode ? '点弦听音' : 'C → G → Am → F'}
+          {tips[mode][0]}
           <Box component="span" sx={{ ml: 1.5, color: '#c1bfbc', fontWeight: 400 }}>
-            {scaleMode ? '点左侧弹空弦' : '各 4 拍'}
+            {tips[mode][1]}
           </Box>
         </Typography>
         {/* Leave the player its 340px minimum height on short landscape screens, plus the divider. */}
