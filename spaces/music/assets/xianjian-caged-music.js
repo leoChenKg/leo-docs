@@ -153,6 +153,7 @@ function createCagedMusic({ tuning, shapes, names }) {
     );
   }
   return {
+    ...createCagedChords(points, shapes, tones),
     forms,
     points,
     major,

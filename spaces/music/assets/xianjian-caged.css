@@ -876,3 +876,64 @@
     padding-inline: 2px;
   }
 }
+
+/* The fixed root and fifth bracket the editable degrees of the chord. */
+.xc-formula,
+.xc-diff {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.xc-formula > b,
+.xc-formula > del {
+  padding: 0 5px;
+  white-space: nowrap;
+}
+.xc-formula > b:first-child {
+  color: var(--accent);
+}
+.xc-formula > del {
+  opacity: 0.7;
+}
+.xc-diff {
+  justify-content: space-between;
+  margin: 2px 0 12px;
+}
+.xc-frets {
+  font-size: 14px;
+  word-spacing: 2px;
+}
+#xjc-shell .xc-diff button[data-act] {
+  color: #bce1ff;
+  background: #23303a;
+  min-height: 31px;
+  font-size: 13px;
+}
+.xc-audition {
+  margin: 5px 0 12px;
+}
+.xc-audition > .xc-line {
+  justify-content: space-between;
+}
+#xjc-shell .xc-audition button[data-act][aria-pressed="true"] {
+  background: #ffcd84;
+  color: #21170f;
+}
+@media (max-width: 580px) {
+  .xc-formula {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    width: 100%;
+    gap: 4px;
+  }
+  #xjc-shell .xc-formula .xc-group button[data-act] {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .xc-frets {
+    font-size: 12px;
+    word-spacing: 0;
+  }
+}

@@ -6,7 +6,9 @@ import { runInNewContext } from 'node:vm';
 const script = (file) => readFileSync(new URL('../../../assets/' + file, import.meta.url), 'utf8');
 const context = {};
 runInNewContext(
-  script('xianjian-fretboard.js') + '\n' + script('xianjian-caged-music.js') + '\n' + script('xianjian-course.js'),
+  ['xianjian-fretboard.js', 'xianjian-caged-chords.js', 'xianjian-caged-music.js', 'xianjian-course.js']
+    .map(script)
+    .join('\n'),
   context,
 );
 const tuning = [40, 45, 50, 55, 59, 64];
@@ -67,8 +69,8 @@ function checkQuestion(q) {
   }
 }
 
-test('All seven stages have a guided task, an independent task and a different transfer task for each lesson', () => {
-  assert.equal(lessons.length, 42);
+test('All eight stages have a guided task, an independent task and a different transfer task for each lesson', () => {
+  assert.equal(lessons.length, 49);
   assert.equal(new Set(lessons.map((item) => item.id)).size, lessons.length);
   for (const lesson of lessons) {
     assert.ok(lesson.title && lesson.text && lesson.task);
@@ -181,10 +183,11 @@ test('Every root and form has a unique nut position within 0–11, and transposi
   }
 });
 
-test('Mixed practice retains seeded questions for existing three- and five-stage records', () => {
+test('Mixed practice retains seeded questions for existing three-, five- and seven-stage records', () => {
   const types = new Set();
   const legacy = new Set();
   const second = new Set();
+  const third = new Set();
   for (let seed = 0; seed < 160; seed++) {
     const recipe = { seed, max: [5, 12, 20][seed % 3] };
     const q = make('mixed', recipe);
@@ -192,17 +195,21 @@ test('Mixed practice retains seeded questions for existing three- and five-stage
     types.add(q.type);
     legacy.add(make('mixed', { ...recipe, legacy: true }).type);
     second.add(make('mixed', { ...recipe, legacy: 2 }).type);
+    third.add(make('mixed', { ...recipe, legacy: 3 }).type);
     assert.equal(JSON.stringify(q), JSON.stringify(make('mixed', recipe)));
     assert.ok(grade(JSON.parse(JSON.stringify(q)), q.answer).ok);
   }
-  assert.equal(types.size, 40);
+  assert.equal(types.size, 47);
   assert.deepEqual(types, new Set(groups.flat()));
   assert.equal(legacy.size, 15);
   assert.deepEqual(legacy, new Set(groups.slice(0, 3).flat()));
   assert.equal(second.size, 27);
   assert.deepEqual(second, new Set(groups.slice(0, 5).flat()));
+  assert.equal(third.size, 40);
+  assert.deepEqual(third, new Set(groups.slice(0, 7).flat()));
   assert.deepEqual([...make('mixed', { legacy: true, seed: 0 }).answer], ['3-10', '4-6', '5-1']);
   assert.deepEqual([...make('mixed', { legacy: 2, seed: 9 }).answer], ['3 · 三音']);
+  assert.deepEqual([...make('mixed', { legacy: 3, seed: 1 }).answer], ['1-0', '2-1', '3-2', '4-4']);
 });
 
 test('Full-neck exploration keeps the cycle, shared notes, chord tones and octave paths for every root', () => {
@@ -545,8 +552,8 @@ test('Every position including octave repeats and fretboard edges supports both 
   }
 });
 
-test('Every new drill is reproducible for all roots, shapes and tonalities, with a real shift for bridge drills', () => {
-  for (const type of groups.slice(5).flat()) {
+test('Arpeggio and scale drills are reproducible for all roots, shapes and tonalities, with a real shift for bridge drills', () => {
+  for (const type of groups.slice(5, 7).flat()) {
     for (const shape of music.forms) {
       for (let pc = 0; pc < 12; pc++) {
         for (const minor of groups[6].includes(type) ? [false, true] : [false]) {
@@ -620,4 +627,144 @@ test('Path grading preserves repeated attacks and checks exact position or in-ra
   assert.match(grade(c, high).message, /高一个八度/);
   assert.deepEqual([...grade(c, high).matches], [false, true, true, true]);
   assert.deepEqual([...make('descend', { lesson: '6.5' }).answer], [...c.answer].reverse());
+});
+
+test('Guided chord tasks start from C in the A form and change the intended intervals', () => {
+  for (const { type, id } of lessons.filter((l) => l.id.startsWith('8.'))) {
+    const q = make(type, { lesson: id });
+    assert.deepEqual([q.pc, q.shape, q.offset], [0, 'A', 3]);
+  }
+  const c = ['1-3', '2-5', '3-5', '4-5', '5-3'];
+  const cm = c.with(3, '4-4');
+  const maj7 = c.with(2, '3-4');
+  const dominant = c.with(2, '3-3');
+  for (const [type, quality, given, answer] of [
+    ['changeThird', 'minor', c, cm],
+    ['changeThird', 'major', cm, c],
+    ['addSeventh', 'maj7', c, maj7],
+    ['addSeventh', '7', c, dominant],
+    ['addSeventh', 'm7', cm, cm.with(2, '3-3')],
+    ['suspend', 'sus2', c, c.with(3, '4-3')],
+    ['suspend', 'sus4', c, c.with(3, '4-6')],
+  ]) {
+    const q = make(type, { quality, shape: 'A', pc: 0 });
+    assert.deepEqual([...q.given], given);
+    assert.deepEqual([...q.answer], answer);
+  }
+  const repair = make('repair', { lesson: '8.5' });
+  assert.deepEqual([...repair.given], maj7);
+  assert.deepEqual([...repair.answer], dominant);
+  assert.match(grade(repair, repair.given).message, /7 级.*低品移动 1 品.*♭7 级 B♭/);
+  const shell = make('construct', { lesson: '8.6' });
+  assert.deepEqual([...shell.answer], ['1-3', '3-3', '4-4']);
+  assert.match(shell.prompt, /Cm7.*1、♭3、♭7，省略 5/);
+  assert.match(make('formula', { lesson: '8.4' }).prompt, /1、♭3、5、♭7/);
+  const ear = make('hear', { lesson: '8.7' });
+  assert.deepEqual([...ear.reference], c);
+  assert.deepEqual([...ear.sample], cm);
+});
+
+test('All chord-building drills have playable solutions and editable, unsolved starting positions', () => {
+  const types = {
+    changeThird: ['major', 'minor'],
+    addSeventh: ['maj7', '7', 'm7'],
+    suspend: ['sus2', 'sus4'],
+    repair: music.qualities,
+    construct: music.qualities,
+  };
+  for (const [type, qualities] of Object.entries(types)) {
+    for (const shape of music.forms)
+      for (let pc = 0; pc < 12; pc++) {
+        for (const quality of qualities)
+          for (const simple of type === 'construct' ? [false, true] : [false]) {
+            const recipe = { pc, shape, quality, simple, seed: pc * 17 };
+            const q = make(type, recipe);
+            checkQuestion(q);
+            assert.deepEqual(q, make(type, recipe));
+            assert.deepEqual([q.kind, q.pc, q.shape, q.quality, q.simple], ['build', pc, shape, quality, simple]);
+            assert.ok(q.start === q.min && q.min >= 0 && q.max <= 20 && q.max - q.min < 6);
+            assert.equal(q.given.length === 0, type === 'construct');
+            assert.ok(q.given.every((key) => q.strings.includes(String(6 - Number(key[0])))));
+            const initial = grade(q, q.given);
+            assert.equal(initial.ok, false);
+            assert.doesNotMatch(initial.message + initial.explain, /undefined|NaN/);
+            const required = music
+              .chordInfo(pc, quality)
+              .tones.filter((t, _, all) => !simple || all.length < 4 || t.degree !== '5');
+            const pcs = new Set(required.map((t) => t.pc));
+            assert.deepEqual(q.tones, required);
+            assert.equal(q.bass.pc, pc);
+            if (simple) assert.equal(q.strings.length, 3);
+            if (type === 'repair') {
+              assert.equal(q.given.length, q.answer.length);
+              assert.equal(initial.wrong.length, 1);
+              assert.equal(initial.missing.length, 1);
+              assert.equal(initial.wrong[0][0], initial.missing[0][0]);
+              assert.equal(Math.abs(midi(initial.wrong[0]) - midi(initial.missing[0])), 1);
+              assert.ok(!pcs.has(midi(initial.wrong[0]) % 12));
+            }
+            assert.deepEqual([...q.solutions[0]], [...q.answer]);
+            for (const keys of q.solutions) {
+              assert.equal(keys.map((key) => 6 - Number(key[0])).join(''), q.strings);
+              assert.equal(Math.min(...keys.map(midi)) % 12, pc);
+              assert.deepEqual(new Set(keys.map((k) => midi(k) % 12)), pcs);
+              assert.ok(grade(q, [...keys].reverse()).ok);
+            }
+          }
+      }
+  }
+});
+
+test('Build grading follows alternate voicings and explains bass, span, string and degree mistakes', () => {
+  const opts = { pc: 0, shape: 'A', simple: false };
+  const q = make('construct', { ...opts, quality: '7' });
+  const alternate = ['1-3', '2-2', '3-3', '4-5', '5-3'];
+  const partial = grade(q, alternate.slice(0, -1));
+  assert.deepEqual([...partial.wrong], []);
+  assert.deepEqual([...partial.missing], ['5-3']);
+  const result = grade(q, alternate);
+  assert.ok(result.ok);
+  assert.match(result.explain, /3 2 3 5 3.*C、E、B♭、E、G/);
+  assert.match(grade(q, ['1-7', '2-5', '3-5', '4-5', '5-6']).message, /最低音是 E.*C/);
+  assert.match(grade(q, ['0-3', ...alternate]).message, /指定弦组/);
+  assert.match(grade(q, ['1-0']).message, /2～7 品/);
+  assert.match(grade(q, ['1-4', ...alternate]).message, /同一根弦/);
+  const maj7 = make('construct', { ...opts, quality: 'maj7' });
+  assert.match(grade(maj7, ['1-3', '2-5', '3-4', '4-5', '5-7']).message, /相差超过 3 品/);
+  const cm7 = make('construct', { ...opts, quality: 'm7', simple: true });
+  assert.match(grade(cm7, ['1-3', '3-3', '4-5']).message, /3 级.*♭3 级 E♭/);
+});
+
+test('Formulas identify the chord while listening prompts and visible positions reveal only the reference', () => {
+  for (const shape of music.forms)
+    for (let pc = 0; pc < 12; pc++) {
+      const g = music.closest(shape, pc);
+      const first = make('hear', { pc, shape, quality: 'major' });
+      for (const quality of music.qualities) {
+        const v = music.extension(g, quality);
+        const formula = make('formula', { pc, shape, quality });
+        const ear = make('hear', { pc, shape, quality });
+        for (const q of [formula, ear]) {
+          checkQuestion(q);
+          assert.equal(q.kind, 'choice');
+          assert.equal(q.given.length, 0);
+          assert.deepEqual([...q.answer], [v.name]);
+          assert.equal(new Set(q.choices).size, 7);
+          const wrong = q.choices.find((name) => name !== v.name);
+          assert.match(grade(q, [wrong]).message, /公式为/);
+        }
+        assert.ok(formula.prompt.includes(v.tones.map((t) => t.degree).join('、')));
+        for (const field of ['min', 'max', 'start', 'choices', 'prompt', 'hint'])
+          assert.deepEqual(ear[field], first[field]);
+        for (const p of [...v.notes, ...g.notes]) assert.ok(p.f >= ear.min && p.f <= ear.max);
+        assert.deepEqual(
+          ear.sample,
+          v.notes.map((p) => p.key),
+        );
+        assert.deepEqual(
+          ear.reference,
+          g.notes.map((p) => p.key),
+        );
+      }
+    }
 });

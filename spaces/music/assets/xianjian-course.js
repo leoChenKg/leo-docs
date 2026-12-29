@@ -281,6 +281,55 @@ function createCagedCourse({ tuning, names }, music) {
       text: '跨把位时，同一个音高可能在两根弦上都能弹。先选一个能顺手换把的落点，接着按音阶顺序向上走，避免把同一音高算成两步。',
       task: '把 A 型和 G 型的范围连起来，听全音域上行。先只练越过 5 品的前后几个音，再连起来弹。',
     },
+    {
+      id: '8.1',
+      title: '改变三音，切换大小和弦',
+      type: 'changeThird',
+      text: '从根音向上数，大三度是 4 个半音，小三度是 3 个半音。C 的 1、3、5 是 C、E、G。把 E 降低一品到 E♭，就得到 Cm 的 1、♭3、5。',
+      task: '先听 C，再听 Cm。逐弦比较 A 型，留意 2 弦的 5 品怎样变成 4 品。换一种指型时，记得检查重复的三音。',
+    },
+    {
+      id: '8.2',
+      title: '加入七音，比较三种七和弦',
+      type: 'addSeventh',
+      text: 'Cmaj7 在 C、E、G 上加入 B，C7 加入 B♭。两者的七音离根音分别有 11 和 10 个半音。把 C7 的三音 E 降为 E♭，又得到 Cm7。',
+      task: '保留 5 弦 3 品的根音，把 3 弦 5 品上重复的 C 先换成 4 品 B，再换成 3 品 B♭。最后比较 C7 与 Cm7 的 2 弦。',
+    },
+    {
+      id: '8.3',
+      title: '用二音或四音替换三音',
+      type: 'suspend',
+      text: '挂二和弦的级数是 1、2、5，挂四和弦是 1、4、5。两种和弦都拿掉了三音。Csus2 用 D 替换 E，Csus4 用 F 替换 E。',
+      task: '在 A 型上轮流听 Csus2、C、Csus4。弹 2 弦 3、5、6 品，比较 D 和 F 各要移动几品才能回到三音 E。',
+    },
+    {
+      id: '8.4',
+      title: '从音程公式认和弦',
+      type: 'formula',
+      text: '先看有没有 3 或 ♭3，分清大、小三和弦与挂和弦。再看有没有 7 或 ♭7。比如 1、♭3、5、♭7 同时有小三度和小七度，表示小七和弦。',
+      task: '从 C 开始，逐弦听 Cm7，读出每个音的级数。把重复的音只算一次，试着还原公式，再换根音检查。',
+    },
+    {
+      id: '8.5',
+      title: '找出错音并修正',
+      type: 'repair',
+      text: '指型看起来很像，只差一品，和弦的性质也可能改变。C7 中要有 B♭，若弹成 B，七音便从 ♭7 升到了 7。',
+      task: '逐弦听给出的按法，按目标公式检查每个音。找到错音后，在同一根弦上换品，再听一次完整和弦。',
+    },
+    {
+      id: '8.6',
+      title: '从空指板构建和弦',
+      type: 'construct',
+      text: '先确定最低音，再给其余琴弦分配和弦音。三根弦能把三和弦弹全。弹七和弦的简化按法时，保留根音、三音和七音，省略五音。',
+      task: '比较 Cm7 的完整按法与简化按法。只用三根弦时，找出 C、E♭、B♭。确认三个音能分别落在三根弦上。',
+    },
+    {
+      id: '8.7',
+      title: '对照参考和弦听辨',
+      type: 'hear',
+      text: '以同根音的大三和弦为参照。先听三音有没有改变，再听是否多了七音。遇到挂和弦，试着听二音或四音回到三音时的距离。',
+      task: '先听 C 与 Cm 的对比，再换七和弦和挂和弦。练习时交替点「听参考」和「听题目」，判断两次的和弦是否相同。',
+    },
   ];
 
   const noteTypes = ['name', 'find', 'all', 'octave', 'unison', 'bass'];
@@ -290,7 +339,8 @@ function createCagedCourse({ tuning, names }, music) {
   const triadTypes = ['interval', 'locate', 'third', 'triad', 'inversion', 'voice'];
   const arpTypes = ['chordTones', 'follow', 'degrees', 'memory', 'descend', 'arpBridge'];
   const scaleTypes = ['addPenta', 'addScale', 'extract', 'scaleDegree', 'scaleRun', 'relative', 'scaleBridge'];
-  const groups = [noteTypes, openTypes, moveTypes, linkTypes, triadTypes, arpTypes, scaleTypes];
+  const extensionTypes = ['changeThird', 'addSeventh', 'suspend', 'formula', 'repair', 'construct', 'hear'];
+  const groups = [noteTypes, openTypes, moveTypes, linkTypes, triadTypes, arpTypes, scaleTypes, extensionTypes];
   const position = (i, f) => 6 - i + ' 弦' + (f < 0 ? '不弹' : f === 0 ? '空弦' : ' ' + f + ' 品');
   const pitchName = (m) => names[m % 12] + (Math.floor(m / 12) - 1);
   const fretText = (f) => (f < 0 ? '×' : String(f));
@@ -959,11 +1009,161 @@ function createCagedCourse({ tuning, names }, music) {
     return pathQuestion(base, r, area, example ? patterns[variant] : pick(patterns));
   }
 
+  const chordTone = (chord, p) => chord.tones.find((t) => t.pc === p.m % 12);
+  const chordFormula = (v) => v.tones.map((t) => t.degree).join('、');
+  const toneList = (tones) => tones.map((t) => t.name).join('、');
+
+  function extensionExample(type, variant) {
+    const examples = {
+      changeThird: ['minor', 'major', 'minor'],
+      addSeventh: ['maj7', '7', 'm7'],
+      suspend: ['sus2', 'sus4', 'sus2'],
+      formula: ['m7', 'sus4', 'maj7'],
+      repair: ['7', 'minor', 'sus4'],
+      construct: ['m7', '7', 'sus4'],
+      hear: ['minor', '7', 'sus4'],
+    };
+    const compare = type === 'addSeventh' || type === 'suspend';
+    return {
+      quality: examples[type][variant],
+      pc: (compare ? [0, 0, 7] : [0, 7, 2])[variant],
+      shape: (compare ? ['A', 'A', 'E'] : ['A', 'E', 'D'])[variant],
+      simple: type === 'construct' && variant !== 1,
+    };
+  }
+
+  function chordChoice(base, g, v) {
+    const hear = base.type === 'hear';
+    const choices = music.qualities.map((quality) => music.chordInfo(g.pc, quality).name);
+    return {
+      ...base,
+      kind: 'choice',
+      choices,
+      given: [],
+      answer: [v.name],
+      ...(hear ? { reference: toKeys(g.notes), sample: toKeys(v.notes) } : {}),
+      prompt: hear
+        ? '以 ' + g.name + ' 大三和弦为参考。听同根音的题目，选出和弦名。两次可能相同。'
+        : '根音为 ' + g.name + '，音程公式为 ' + chordFormula(v) + '。这是哪个和弦？',
+      hint: hear
+        ? '先对比三音是否改变，再听有没有七音。必要时重听参考和题目。'
+        : '先看是 3 还是 ♭3，再区分 7 和 ♭7。挂和弦用 2 或 4 替换三音。',
+      explain: v.name + ' 是' + v.title + '，' + chordFormula(v) + ' 分别对应 ' + toneList(v.tones) + '。',
+    };
+  }
+
+  function tooWide(notes) {
+    const held = notes.map((p) => p.f).filter((f) => f > 0);
+    return Math.max(...held) - Math.min(...held) > music.maxStretch;
+  }
+
+  // Move one note outside the chord. Prefer the altered degree, e.g. B♭ → B in C7.
+  function repairStart(v, min, max, pick, example) {
+    const options = [];
+    for (const p of v.notes) {
+      const degree = chordTone(v, p).degree;
+      for (const shift of [1, -1]) {
+        const f = p.f + shift;
+        if (f < min || f > max || chordTone(v, point(p.i, f))) continue;
+        const notes = v.notes.map((n) => (n === p ? point(p.i, f) : n));
+        if (!tooWide(notes)) options.push({ degree, keys: toKeys(notes) });
+      }
+    }
+    if (!example) return pick(options).keys;
+    const characteristic = v.tones.length === 4 ? v.tones[3] : v.tones[1];
+    return (options.find((o) => o.degree === characteristic.degree) ?? options[0]).keys;
+  }
+
+  function buildQuestion(base, g, v, pick, example) {
+    const { type, simple, min, max } = base;
+    const solutions = music.chordSolutions(v, min, max).map(toKeys);
+    const omit = simple && v.tones.length === 4;
+    const required = v.tones.filter((t) => !omit || t.degree !== '5');
+    const bass = chordTone(
+      v,
+      v.notes.reduce((low, p) => (p.m < low.m ? p : low)),
+    );
+    let given = [];
+    let task;
+    if (type === 'repair') {
+      given = repairStart(v, min, max, pick, example);
+      task = '按法中有一个错音，修正为 ' + v.name + '。';
+    } else if (type === 'construct') {
+      task = '从空指板构建 ' + v.name + (simple ? ' 的简化按法。' : ' 的完整按法。');
+    } else {
+      const from = v.quality === 'major' || v.quality === 'm7' ? 'minor' : 'major';
+      const source = music.extension(g, from);
+      const usable = source.notes.filter((p) => v.strings.includes(String(6 - p.i)) && p.f >= min && p.f <= max);
+      given = toKeys(usable);
+      task = '从 ' + source.name + ' 改成 ' + v.name + '。';
+      if (usable.length !== source.notes.length) task += '已保留目标弦组内的起始音。';
+    }
+    const formula = required.map((t) => t.degree).join('、');
+    return {
+      ...base,
+      kind: 'build',
+      strings: v.strings,
+      tones: required,
+      bass,
+      given,
+      answer: toKeys(v.notes),
+      solutions,
+      prompt:
+        task +
+        v.strings.split('').join('、') +
+        ' 弦各选一处，限 ' +
+        min +
+        '～' +
+        max +
+        ' 品。最低音为 ' +
+        bass.name +
+        '，配齐 ' +
+        formula +
+        (omit ? '，省略 5' : '') +
+        '。按住的品位相差最多 ' +
+        music.maxStretch +
+        ' 品，空弦不计。',
+      hint:
+        '目标音为 ' +
+        toneList(required) +
+        '。' +
+        required
+          .slice(1)
+          .map((t) => t.degree + ' 级比根音高 ' + t.step + ' 个半音')
+          .join('，') +
+        '。',
+      explain: v.name + ' 的公式为 ' + chordFormula(v) + '。' + (omit ? '三根弦保留根音、三音和七音。' : ''),
+    };
+  }
+
+  function extensionQuestion(type, options, pick) {
+    const example = options.lesson?.startsWith('8.');
+    const settings = example ? extensionExample(type, options.variant) : options;
+    const pc = settings.pc ?? pick(anyRoot);
+    const shape = settings.shape ?? pick(forms);
+    const g = music.closest(shape, pc);
+    const available =
+      {
+        changeThird: ['minor', 'major'],
+        addSeventh: ['maj7', '7', 'm7'],
+        suspend: ['sus2', 'sus4'],
+      }[type] ?? music.qualities;
+    const quality = available.includes(settings.quality) ? settings.quality : pick(available);
+    const simple = type === 'construct' && (settings.simple ?? pick([false, true]));
+    const v = music.extension(g, quality, simple);
+    // A shared six-fret window covers every variant without revealing the listening answer.
+    const min = windowStart(g.offset + 1, lastFret);
+    const base = { type, pc, shape, offset: g.offset, quality, simple, min, max: min + 5, start: min };
+    if (type === 'formula' || type === 'hear') return chordChoice(base, g, v);
+    return buildQuestion(base, g, v, pick, example);
+  }
+
   /**
    * @returns {{ type:string, kind:string, prompt:string, hint:string, explain:string, answer:string[],
    *   start:number, max:number, pc:number, shape?:string, offset?:number, given?:string[], choices?:string[],
    *   strings?:string, inversion?:number, solutions?:string[][], minor?:boolean, layer?:string, cross?:boolean,
-   *   min?:number, exact?:boolean }}
+   *   min?:number, exact?:boolean, quality?:string, simple?:boolean, sample?:string[], reference?:string[],
+   *   tones?:{pc:number, name:string, degree:string, step:number}[], bass?:{pc:number, name:string} }}
    */
   function make(type, options = {}) {
     // Keep a seed local to one question so bookmarked mistakes can be reconstructed independently.
@@ -984,7 +1184,8 @@ function createCagedCourse({ tuning, names }, music) {
       ...options,
     };
     if (type === 'mixed') {
-      const stages = options.legacy === true ? 3 : options.legacy === 2 ? 5 : groups.length;
+      const stages =
+        options.legacy === true ? 3 : options.legacy === 2 ? 5 : options.legacy === 3 ? 7 : groups.length;
       type = pick(groups.slice(0, stages).flat());
     }
     if (noteTypes.includes(type)) return noteQuestion(type, settings, pick);
@@ -994,6 +1195,7 @@ function createCagedCourse({ tuning, names }, music) {
     if (['interval', 'locate', 'third'].includes(type)) return intervalQuestion(type, settings, pick);
     if (triadTypes.includes(type)) return voicingQuestion(type, settings, pick);
     if (arpTypes.includes(type) || scaleTypes.includes(type)) return melodyQuestion(type, settings, pick);
+    if (extensionTypes.includes(type)) return extensionQuestion(type, settings, pick);
     throw new RangeError('未知题型 ' + type);
   }
 
@@ -1007,6 +1209,12 @@ function createCagedCourse({ tuning, names }, music) {
       );
     }
     if (q.kind === 'choice') {
+      if (q.type === 'formula' || q.type === 'hear') {
+        const quality = music.qualities[q.choices.indexOf(value)];
+        return quality
+          ? value + ' 的公式为 ' + chordFormula(music.chordInfo(q.pc, quality)) + '。' + q.hint
+          : q.hint;
+      }
       if (q.type === 'relative') return '从当前主音重新计算，保持指板上的七个音名不变。' + q.hint;
       if (q.type === 'next') return '留意题目指定的方向，从 ' + q.shape + ' 型只走一个把位。' + q.hint;
       if (q.type === 'interval') return '再核对从根音到这个音的半音数。' + q.hint;
@@ -1064,6 +1272,37 @@ function createCagedCourse({ tuning, names }, music) {
     return actual + '要找的是 ' + names[q.pc] + '。';
   }
 
+  function buildError(q, values, wrong, answer) {
+    const p = pointFor(wrong);
+    if (!q.strings.includes(String(6 - p.i))) return position(p.i, p.f) + '不在指定弦组内。';
+    if (p.f < q.min || p.f > q.max) return '请在 ' + q.min + '～' + q.max + ' 品内找音。';
+    if (values.some((key) => key !== wrong && key[0] === wrong[0])) return '同一根弦只能选一个位置。';
+    const notes = values.map(pointFor);
+    const low = notes.reduce((a, b) => (a.m < b.m ? a : b));
+    if (notes.length === q.strings.length && low.m % 12 !== q.bass.pc)
+      return '最低音是 ' + music.nameOf(low.m, q.pc) + '，应以 ' + q.bass.name + ' 作最低音。';
+    const target = pointFor(answer.find((key) => key[0] === wrong[0]));
+    const delta = target.f - p.f;
+    const t = chordTone(q, target);
+    const degree = ['1', '♭2', '2', '♭3', '3', '4', '♯4', '5', '♭6', '6', '♭7', '7'][(p.m - q.pc) % 12];
+    const reason = tooWide(notes) ? '按住的品位相差超过 ' + music.maxStretch + ' 品。' : '';
+    return (
+      reason +
+      position(p.i, p.f) +
+      '是 ' +
+      degree +
+      ' 级，试着向' +
+      (delta > 0 ? '高' : '低') +
+      '品移动 ' +
+      Math.abs(delta) +
+      ' 品到 ' +
+      t.degree +
+      ' 级 ' +
+      t.name +
+      '。'
+    );
+  }
+
   // Each attack is a separate step, including consecutive visits to the same fret.
   function gradePath(q, values) {
     const matches = values.map((key, index) => {
@@ -1103,7 +1342,7 @@ function createCagedCourse({ tuning, names }, music) {
     const ordered = q.kind === 'order';
     const values = ordered ? selected : [...new Set(selected)];
     let answer = q.answer;
-    if (q.kind === 'voicing') {
+    if (q.kind === 'voicing' || q.kind === 'build') {
       // A partial answer should keep the closest legal voicing, even if it
       // belongs to another inversion or another octave than the example.
       const matches = (keys) => keys.filter((k) => values.includes(k)).length;
@@ -1120,6 +1359,10 @@ function createCagedCourse({ tuning, names }, music) {
       message = wrong.length
         ? '从第 ' + (values.findIndex((v, i) => !isRight(v, i)) + 1) + ' 个指型开始检查顺序。'
         : '还差 ' + missing.length + ' 个指型，继续向高品走。';
+    else if (q.kind === 'build')
+      message = wrong.length
+        ? buildError(q, values, wrong[0], answer)
+        : '还差 ' + missing.length + ' 根弦，试试第 ' + (6 - Number(missing[0][0])) + ' 弦。';
     else if (wrong.length) message = describeError(q, wrong[0]);
     else if (q.kind === 'grip') message = '还有 ' + missing.length + ' 根弦未选。空弦选 0，不弹选 ×。';
     else if (q.kind === 'points' || q.kind === 'voicing')
@@ -1129,6 +1372,15 @@ function createCagedCourse({ tuning, names }, music) {
     if (q.kind === 'voicing') {
       explain = describeTriad(q.pc, answer.map(pointFor));
       if (!ok && q.solutions.length > 1) explain += '这个范围内共有 ' + q.solutions.length + ' 种合法按法。';
+    } else if (q.kind === 'build') {
+      const notes = answer.map(pointFor);
+      explain +=
+        q.strings.split('').join('、') +
+        ' 弦按 ' +
+        diagram(notes) +
+        ' 品，依次发出 ' +
+        toneList(notes.map((p) => chordTone(q, p))) +
+        '。';
     }
     return { ok, right, wrong, missing, message, explain };
   }

@@ -22,6 +22,7 @@ function createCaged({ player, app, redraw, show, mark }) {
     '音程与三和弦',
     '琶音',
     '音阶系统',
+    '和弦扩展',
   ];
   const phases = ['学一学', '跟着练', '自己练', '换一个试试'];
   const levels = ['未开始', '学习中', '已跟练', '已独立完成', '已通过迁移练习'];
@@ -66,6 +67,13 @@ function createCaged({ player, app, redraw, show, mark }) {
     scaleRun: '一个八度演奏',
     relative: '关系大小调',
     scaleBridge: '跨把位音阶',
+    changeThird: '大小转换',
+    addSeventh: '添加七音',
+    suspend: '挂二与挂四',
+    formula: '认音程公式',
+    repair: '和弦纠错',
+    construct: '独立构建',
+    hear: '对比听辨',
     mixed: '混合练习',
   };
   const stringGroups = { 654: '6、5、4 弦', 543: '5、4、3 弦', 432: '4、3、2 弦', 321: '3、2、1 弦' };
@@ -108,7 +116,18 @@ function createCaged({ player, app, redraw, show, mark }) {
     sequence = null,
     timer,
     paused = false;
-  const setup = { type: 'name', shape: '', pc: '', strings: '', mode: '', max: '12', count: '5', help: 'none' };
+  const setup = {
+    type: 'name',
+    shape: '',
+    pc: '',
+    strings: '',
+    mode: '',
+    quality: '',
+    simple: '',
+    max: '12',
+    count: '5',
+    help: 'none',
+  };
   const isStudy = () => tab === 'learn' && phase === 0;
   const question = () => (tab === 'practice' ? round?.current : tab === 'learn' ? quiz : null);
   const lessonFor = (type) => lessons.find((l) => l.type === type) || lessons.find((l) => stepOf(l) === 2);
@@ -117,13 +136,16 @@ function createCaged({ player, app, redraw, show, mark }) {
   const connecting = () => isStudy() && stepOf(lesson) === 4;
   const harmony = () => (isStudy() || tab === 'explore') && ['intervals', 'triads'].includes(current().layer);
   const melody = () => (isStudy() || tab === 'explore') && current().layer === 'melody';
+  const extending = () => (isStudy() || tab === 'explore') && current().layer === 'extensions';
+  const extensionType = (type) => groups[7].includes(type);
+  const hiddenChord = (a) => a && extensionType(a.q.type) && a.q.kind === 'choice' && !a.submitted;
   const pathType = (type) => groups[5].includes(type) || groups[6].includes(type);
   const setLevel = (value) => {
     progress.levels[lesson.id] = Math.max(progress.levels[lesson.id] || 0, value);
     save();
   };
   function save() {
-    const data = JSON.stringify({ ...progress, version: 3 });
+    const data = JSON.stringify({ ...progress, version: 4 });
     if (embedded) window.parent.postMessage({ type: 'xianjian:progress-write', data }, '*');
     else
       try {
@@ -154,14 +176,16 @@ function createCaged({ player, app, redraw, show, mark }) {
               (r.strings == null || (typeof r.strings === 'string' && Object.hasOwn(stringGroups, r.strings))) &&
               (r.pc == null || (Number.isInteger(r.pc) && major[r.pc])) &&
               (r.lesson == null || ids.includes(r.lesson)) &&
+              (r.quality == null || music.qualities.includes(r.quality)) &&
+              (r.simple == null || typeof r.simple === 'boolean') &&
               (r.minor == null || typeof r.minor === 'boolean') &&
               [undefined, 5, 12, 20].includes(r.max) &&
               [undefined, 0, 1, 2].includes(r.variant),
           )
           .slice(-40)
           .map((r) => {
-            if (r.type !== 'mixed' || r.legacy || record.version === 3) return r;
-            return { ...r, legacy: record.version === 2 ? 2 : true };
+            if (r.type !== 'mixed' || r.legacy || record.version === 4) return r;
+            return { ...r, legacy: [2, 3].includes(record.version) ? record.version : true };
           });
     } catch {
       /* Invalid records can be discarded. */
@@ -195,7 +219,8 @@ function createCaged({ player, app, redraw, show, mark }) {
 
   function studyDefaults() {
     const id = lesson.id;
-    if (stepOf(lesson) >= 6) return cagedPathDefaults(lesson.type);
+    if (extensionType(lesson.type)) return cagedExtensionDefaults(lesson.type);
+    if (pathType(lesson.type)) return cagedPathDefaults(lesson.type);
     if (stepOf(lesson) === 4) {
       const pair = ['4.2', '4.3'].includes(id);
       return {
@@ -237,6 +262,20 @@ function createCaged({ player, app, redraw, show, mark }) {
   }
   function exploreFromLesson() {
     const q = question();
+    if (q && extensionType(q.q.type)) {
+      const { type, shape, offset, quality, simple } = q.q;
+      // A blind comparison must open at the same reference for every answer.
+      if (hiddenChord(q)) return { ...cagedExtensionDefaults(''), form: shape, offset };
+      const defaults = cagedExtensionDefaults(type);
+      return {
+        ...defaults,
+        form: shape,
+        offset,
+        quality,
+        simple,
+        reference: quality === 'major' ? 'minor' : defaults.reference === quality ? 'major' : defaults.reference,
+      };
+    }
     if (q && pathType(q.q.type)) {
       const { type, shape, offset, layer, minor, cross } = q.q;
       return { ...cagedPathDefaults(type), form: shape, offset, pathLayer: layer, minor, cross };
@@ -294,8 +333,10 @@ function createCaged({ player, app, redraw, show, mark }) {
       .map(([v, text]) => button(text, action, v, String(value) === v))
       .join('')}</div>`;
   const select = (name, action, options, value, cls = '') =>
-    `<label class="xc-select ${cls}"><span>${name}</span><select data-ctl="${action}" aria-label="${name}">${Object.entries(
-      options,
+    `<label class="xc-select ${cls}"><span>${name}</span><select data-ctl="${action}" aria-label="${name}">${(options instanceof
+    Map
+      ? [...options]
+      : Object.entries(options)
     )
       .map(([v, text]) => `<option value="${v}" ${String(value) === v ? 'selected' : ''}>${text}</option>`)
       .join('')}</select>${svg('chevron')}</label>`;
@@ -304,7 +345,11 @@ function createCaged({ player, app, redraw, show, mark }) {
   const line = (...args) => '<div class="xc-line">' + args.join('') + '</div>';
   const info = (text) => '<p class="xc-copy">' + text + '</p>';
   const badge = (t) => '<span class="xc-badge">' + t + '</span>';
-  const paths = createCagedPaths(music, { button, group, select, line, place, formLabels, ranges, byKey });
+  const qualityOptions = new Map([['', '随机']]);
+  for (const key of music.qualities) qualityOptions.set(key, music.qualityNames[key]);
+  const controls = { button, group, select, line, place, formLabels, ranges, byKey, roots };
+  const paths = createCagedPaths(music, controls);
+  const extensions = createCagedExtensions(music, controls);
   function title(name, prefix, after = '') {
     return `<div class="xc-heading"><h2>${prefix ? badge(prefix) : ''}${name}</h2>${after}</div>`;
   }
@@ -358,6 +403,7 @@ function createCaged({ player, app, redraw, show, mark }) {
     );
   }
   function studyControls() {
+    if (extending()) return extensions.controls(study);
     if (melody()) return paths.controls(study, stepOf(lesson) === 6);
     if (connecting()) return connectionControls();
     if (harmony()) return harmonyControls();
@@ -477,6 +523,7 @@ function createCaged({ player, app, redraw, show, mark }) {
         intervals: '音程对照',
         triads: '局部三和弦',
         melody: '琶音与音阶',
+        extensions: '和弦扩展',
         arp: '和弦内音',
         major5: '大调五声音阶',
         major: '自然大调',
@@ -544,6 +591,7 @@ function createCaged({ player, app, redraw, show, mark }) {
   }
 
   function exploreControls() {
+    if (extending()) return title('和弦扩展', '探索', layerControl(explore)) + extensions.controls(explore);
     if (melody()) return title('琶音与音阶', '探索', layerControl(explore)) + paths.controls(explore, false);
     if (harmony()) return harmonyControls();
     const s = explore,
@@ -581,6 +629,7 @@ function createCaged({ player, app, redraw, show, mark }) {
   }
 
   function detail() {
+    if (extending()) return extensions.detail(current(), picked, sequence?.items[sequence.index - 1]?.now);
     if (melody()) return paths.detail(current(), picked);
     if (picked) {
       if (stepOf(lesson) === 1 && isStudy()) return place(picked) + ' · ' + sound(picked);
@@ -707,7 +756,9 @@ function createCaged({ player, app, redraw, show, mark }) {
     const chord = tab === 'explore' || stepOf(lesson) > 1;
     const showingPath = melody();
     let legend = chord ? '<span class="xc-key">根音</span>　● 指法' : '点弦听音';
-    if (showingPath) legend = paths.legend(current());
+    if (extending())
+      legend = '<span class="xc-key">根音</span>　● 和弦音　<span class="xc-extra">◎ 变化音</span>　◌ 对照位置';
+    else if (showingPath) legend = paths.legend(current());
     else if (harmony()) {
       legend = '<span class="xc-key">根音</span>　● 和弦音';
       if (current().layer === 'triads') legend += '　<span class="xc-extra">▢ 最低音</span>';
@@ -718,16 +769,18 @@ function createCaged({ player, app, redraw, show, mark }) {
       if (['arp', 'major5', 'major'].includes(explore.layer)) legend += '　<span class="xc-extra">● 附加音</span>';
       if (explore.label === 'blank') legend = '点弦揭示音名';
     }
-    const listening = showingPath
-      ? paths.actions(current(), isStudy() && stepOf(lesson) === 6)
-      : harmony()
-        ? line(
-            button('听所选音', 'listen', 'chord'),
-            current().layer === 'triads' ? voicingActions(current()) : '',
-          )
-        : connecting()
-          ? line(button('听当前指型', 'listen', 'chord'), button('连续五型', 'listen', 'tour'))
-          : '';
+    const listening = extending()
+      ? line(button('听对比', 'listen', 'compare'), button('逐弦分解', 'listen', 'split'))
+      : showingPath
+        ? paths.actions(current(), isStudy() && stepOf(lesson) === 6)
+        : harmony()
+          ? line(
+              button('听所选音', 'listen', 'chord'),
+              current().layer === 'triads' ? voicingActions(current()) : '',
+            )
+          : connecting()
+            ? line(button('听当前指型', 'listen', 'chord'), button('连续五型', 'listen', 'tour'))
+            : '';
     const actions =
       tab === 'explore'
         ? listening ||
@@ -744,6 +797,7 @@ function createCaged({ player, app, redraw, show, mark }) {
             go('开始跟练', 'phase', 1),
           );
     foot.innerHTML =
+      (extending() ? extensions.comparison(current()) : '') +
       (showingPath ? paths.strip(current(), sequence) : '') +
       `<div class="xc-status"><span>${legend}</span><output aria-live="polite">${detail()}</output></div>` +
       line('<div class="xc-transport">' + playback() + '</div>', actions) +
@@ -775,7 +829,7 @@ function createCaged({ player, app, redraw, show, mark }) {
       q,
       recipe,
       offset: q.offset ?? 0,
-      values: q.kind === 'grip' ? [...q.given] : [],
+      values: q.kind === 'grip' || q.kind === 'build' ? [...q.given] : [],
       help,
       hint: help === 'full' ? 2 : help === 'part' ? 1 : 0,
       reviewed: false,
@@ -791,11 +845,13 @@ function createCaged({ player, app, redraw, show, mark }) {
     const hasRange = groups[0].includes(type) || ['triad', 'voice'].includes(type);
     const hasShape =
       pathType(type) ||
+      extensionType(type) ||
       (groups[1].includes(type) && type !== 'identify') ||
       groups[2].includes(type) ||
       ['next', 'shared', 'connect', 'transpose', 'interval', 'locate', 'third'].includes(type);
     const hasNote =
       pathType(type) ||
+      extensionType(type) ||
       ['find', 'all', 'move', 'shift', 'anchor'].includes(type) ||
       groups[3].includes(type) ||
       groups[4].includes(type);
@@ -804,6 +860,8 @@ function createCaged({ player, app, redraw, show, mark }) {
     if (hasNote && setup.pc !== '') opts.pc = Number(setup.pc);
     if (hasStrings && setup.strings) opts.strings = setup.strings;
     if (groups[6].includes(type) && setup.mode) opts.minor = setup.mode === 'minor';
+    if (['repair', 'construct'].includes(type) && setup.quality) opts.quality = setup.quality;
+    if (type === 'construct' && setup.simple) opts.simple = setup.simple === 'simple';
     if (hasRange) opts.max = Number(setup.max);
     return { opts, hasShape, hasNote, hasRange, hasStrings };
   }
@@ -811,7 +869,7 @@ function createCaged({ player, app, redraw, show, mark }) {
     const { hasShape, hasNote, hasRange, hasStrings } = practiceOptions();
     const ranges = { 12: '0～12 品', 20: '0～20 品' };
     return `<div class="xc-config">${title('今天练什么？', '专项练习')}
-      ${info('选择一个题型，或用混合练习检查七个阶段。作答后可以回看解析，单独重练错题。')}
+      ${info('选择一个题型，或用混合练习检查八个阶段。作答后可以回看解析，单独重练错题。')}
       <div class="xc-types">${groups
         .map(
           (entries, i) =>
@@ -848,6 +906,12 @@ function createCaged({ player, app, redraw, show, mark }) {
               },
               setup.pc,
             )
+          : '',
+        ['repair', 'construct'].includes(setup.type)
+          ? select('和弦类型', 'quality', qualityOptions, setup.quality)
+          : '',
+        setup.type === 'construct'
+          ? select('按法', 'simple', { '': '随机', full: '完整按法', simple: '简化按法' }, setup.simple)
           : '',
         hasStrings ? select('弦组', 'strings', { ...stringGroups, '': '随机' }, setup.strings) : '',
         hasRange ? select('范围', 'max', hasStrings ? ranges : { 5: '0～5 品', ...ranges }, setup.max) : '',
@@ -901,7 +965,13 @@ function createCaged({ player, app, redraw, show, mark }) {
       for (let attempt = 0; attempt < 10; attempt++) {
         round.current = fresh({ ...opts, seed: seed() }, setup.help);
         const q = round.current.q;
-        if (!prev || prev.prompt !== q.prompt || String(prev.given) !== String(q.given)) break;
+        if (
+          !prev ||
+          prev.prompt !== q.prompt ||
+          prev.quality !== q.quality ||
+          String(prev.given) !== String(q.given)
+        )
+          break;
       }
       shell.parentElement.scrollTop = 0;
     }
@@ -909,7 +979,7 @@ function createCaged({ player, app, redraw, show, mark }) {
   }
   function hintStart(a) {
     const { q } = a;
-    if (pathType(q.type)) return pathView(q.min, q.max).start;
+    if (pathType(q.type) || extensionType(q.type)) return pathView(q.min, q.max).start;
     if (q.kind !== 'voicing' || (!a.submitted && a.hint !== 2)) return q.start;
     const answer = a.result || grade(q, a.values);
     const frets = [...answer.right, ...answer.missing].map((key) => byKey.get(key).f);
@@ -926,7 +996,7 @@ function createCaged({ player, app, redraw, show, mark }) {
         part('main').clientWidth >= 850,
       live: false,
     });
-    if (pathType(q.type)) shell.parentElement.scrollTop = 0;
+    if (pathType(q.type) || extensionType(q.type)) shell.parentElement.scrollTop = 0;
   }
   function record(a, skip = false) {
     const { recipe } = a;
@@ -982,7 +1052,7 @@ function createCaged({ player, app, redraw, show, mark }) {
         : '';
     return (
       intro +
-      line(`<p class="xc-question">${q.prompt}</p>`, ranges()) +
+      line(`<p class="xc-question">${q.prompt}</p>`, hiddenChord(a) ? '' : ranges()) +
       (q.kind === 'move' && !a.submitted
         ? line(transposer(offset, 11), '<span>拖动亮点或逐品移动，× 保持不动</span>')
         : '')
@@ -1008,7 +1078,8 @@ function createCaged({ player, app, redraw, show, mark }) {
     const guide = a.hint === 2 || (tab === 'learn' && phase === 1);
     const checking = guide && chosen.length ? grade(q, chosen) : null;
     const choices =
-      q.kind === 'path'
+      (extensionType(q.type) ? extensions.answerControls(a, sequence, paused, speedControl()) : '') +
+      (q.kind === 'path'
         ? paths.take(a, sequence, paused, speedControl(), checking)
         : q.kind === 'choice'
           ? '<div class="xc-choices">' +
@@ -1031,7 +1102,7 @@ function createCaged({ player, app, redraw, show, mark }) {
             '</div>'
           : q.kind === 'order'
             ? orderControls(a)
-            : '';
+            : '');
     if (submitted) {
       const ok = result.ok && !a.reviewed;
       let message = a.reviewed
@@ -1043,7 +1114,7 @@ function createCaged({ player, app, redraw, show, mark }) {
               ? '回答正确 · 借助探索'
               : '回答正确'
           : result.message;
-      if (['grip', 'points', 'voicing'].includes(q.kind))
+      if (['grip', 'points', 'voicing', 'build'].includes(q.kind))
         message += `　✓ ${result.right.length}　误选 ${result.wrong.length}　遗漏 ${result.missing.length}`;
       if (q.kind === 'path')
         message += '　命中 ' + result.matches.filter(Boolean).length + ' / ' + q.answer.length + ' 音';
@@ -1060,17 +1131,19 @@ function createCaged({ player, app, redraw, show, mark }) {
       );
     }
     const caption =
-      q.kind === 'path'
-        ? '已弹 ' + values.length + ' / ' + q.answer.length + ' 音'
-        : q.kind === 'grip'
-          ? '已选 ' + values.length + ' / 6 弦'
-          : q.kind === 'voicing'
-            ? '已选 ' + values.length + ' / 3 弦'
-            : q.kind === 'order'
-              ? '依次点选，再点一次取消'
-              : q.kind === 'points'
-                ? '已选 ' + values.length + ' 处'
-                : '';
+      q.kind === 'build'
+        ? '已选 ' + values.length + ' / ' + q.strings.length + ' 弦'
+        : q.kind === 'path'
+          ? '已弹 ' + values.length + ' / ' + q.answer.length + ' 音'
+          : q.kind === 'grip'
+            ? '已选 ' + values.length + ' / 6 弦'
+            : q.kind === 'voicing'
+              ? '已选 ' + values.length + ' / 3 弦'
+              : q.kind === 'order'
+                ? '依次点选，再点一次取消'
+                : q.kind === 'points'
+                  ? '已选 ' + values.length + ' 处'
+                  : '';
     let help = a.hint ? q.hint : '';
     if (a.hint === 2) {
       if (q.kind === 'order') help += ' 顺序为 ' + q.answer.join(' → ') + '。';
@@ -1098,7 +1171,7 @@ function createCaged({ player, app, redraw, show, mark }) {
 
   function drawPanel() {
     const q = question();
-    part('board').hidden = tab === 'practice' && !q;
+    part('board').hidden = (tab === 'practice' && !q) || Boolean(hiddenChord(q));
     if (tab === 'practice') {
       top.innerHTML = q ? questionHeader(q) : round ? report() : practiceSetup();
     } else if (tab === 'explore') top.innerHTML = exploreControls();
@@ -1245,8 +1318,8 @@ function createCaged({ player, app, redraw, show, mark }) {
   }
   function lessonView() {
     const s = current();
-    if (melody()) {
-      const { min, max } = paths.region(s);
+    if (extending() || melody()) {
+      const { min, max } = extending() ? extensions.bounds(s) : paths.region(s);
       return pathView(min, max);
     }
     if (harmony()) {
@@ -1337,6 +1410,8 @@ function createCaged({ player, app, redraw, show, mark }) {
   function questionPins(pins, a) {
     const { q, values, submitted, result } = a;
     const hint = a.hint >= 2 && !submitted;
+    if (extensionType(q.type))
+      return extensions.questionPins(a, pins, submitted ? result : hint ? grade(q, values) : null);
     if (q.kind === 'path') return paths.takePins(pins, a, sequence, hint ? grade(q, values) : null);
     if (q.kind === 'order') {
       if (hint || submitted) {
@@ -1415,6 +1490,7 @@ function createCaged({ player, app, redraw, show, mark }) {
       a = question();
     if (a) return questionPins(pins, a);
     if (tab === 'practice') return { pins, allow3D: false };
+    if (extending()) return extensions.board(current(), pins);
     if (melody()) return paths.board(current(), pins, markBands);
     if (harmony()) return harmonyPins(pins);
     if (tab === 'explore' || connecting()) return exploration(pins);
@@ -1437,12 +1513,13 @@ function createCaged({ player, app, redraw, show, mark }) {
     if (p) player.play(i, f, 0.84);
     if (a) {
       const { q } = a;
-      if (a.submitted || !['points', 'grip', 'voicing', 'path'].includes(q.kind)) {
-        if (q.kind === 'path') drawFoot();
+      if (a.submitted || !['points', 'grip', 'voicing', 'path', 'build'].includes(q.kind)) {
+        if (q.kind === 'path' || extensionType(q.type)) drawFoot();
         return;
       }
       if (q.strings && !q.strings.includes(String(6 - i))) {
-        feedback = '请在 ' + stringGroups[q.strings] + ' 上各选一个位置。';
+        feedback =
+          '请在 ' + (stringGroups[q.strings] || q.strings.split('').join('、') + ' 弦') + ' 上各选一个位置。';
         drawFoot();
         return;
       }
@@ -1470,7 +1547,8 @@ function createCaged({ player, app, redraw, show, mark }) {
       }
       if (a.values.includes(k)) a.values = a.values.filter((v) => v !== k);
       else {
-        if (q.kind === 'grip' || q.kind === 'voicing') a.values = a.values.filter((v) => v[0] !== String(i));
+        if (q.kind === 'grip' || q.kind === 'voicing' || q.kind === 'build')
+          a.values = a.values.filter((v) => v[0] !== String(i));
         a.values.push(k);
       }
       redraw();
@@ -1549,6 +1627,8 @@ function createCaged({ player, app, redraw, show, mark }) {
   }
   function demoPath(type) {
     const a = question();
+    if (a && extensionType(a.q.type)) return extensions.answerDemo(a, type);
+    if (extending()) return extensions.demo(current(), type);
     if (a?.q.kind === 'path') return (type === 'recording' ? a.values : a.q.answer).map((key) => byKey.get(key));
     const s = current(),
       g = grip(s.form, s.offset);
@@ -1640,13 +1720,14 @@ function createCaged({ player, app, redraw, show, mark }) {
       Object.assign(current(), { form: chord.form, offset: chord.offset });
       drawPanel();
       show(connecting() && current().filter === 'build' ? lessonView() : { start: Math.max(0, chord.offset - 1) });
-    } else if (!view.full && (p.f < view.first || p.f >= view.first + view.span))
+    } else if (!item.hidden && !view.full && (p.f < view.first || p.f >= view.first + view.span))
       show({ start: Math.max(0, p.f - 1) });
     if (notes) {
+      if (item.now && (extending() || question()?.q.type === 'hear')) player.stop();
       let index = 0;
       const strum = () => {
         const note = notes[index++];
-        mark(note.key);
+        mark(item.hidden ? null : note.key);
         player.play(note.i, note.f, 0.73);
         if (index < notes.length) timer = setTimeout(strum, 36);
         else timer = setTimeout(advance, (60000 / bpm) * item.beats - 36 * (notes.length - 1));
@@ -1705,7 +1786,14 @@ function createCaged({ player, app, redraw, show, mark }) {
       s.offset = to.offset;
       s.form = to.form;
       if (!connecting() && s.filter === 'all') s.filter = 'single';
-      render(lessonView());
+      render(extending() && view.full ? {} : lessonView());
+      return;
+    }
+    if (extending() && ['quality', 'simple', 'reference', 'third', 'seventh'].includes(action)) {
+      extensions.change(s, action, value);
+      const { min, max } = extensions.bounds(s);
+      const fits = min >= view.first && max < view.first + fretRange(0, 0, false).span;
+      render(view.full || fits ? {} : pathView(min, max));
       return;
     }
     if (action === 'tonality') {
@@ -1728,6 +1816,11 @@ function createCaged({ player, app, redraw, show, mark }) {
     else if (action === 'inversion') s.inversion = Number(value);
     else if (action === 'octave') s.bassFret = Number(value);
     else if (action === 'layer') {
+      if (value === 'extensions') {
+        Object.assign(s, cagedExtensionDefaults(''), { form: g.form, offset: g.offset });
+        render(lessonView());
+        return;
+      }
       if (value === 'melody') {
         Object.assign(s, cagedPathDefaults('relative'), { form: g.form, offset: g.offset, label: 'name' });
         render(lessonView());
@@ -1864,6 +1957,8 @@ function createCaged({ player, app, redraw, show, mark }) {
         setup.shape = '';
         setup.strings = '';
         setup.mode = '';
+        setup.quality = '';
+        setup.simple = '';
         if (setup.max === '5' && ['triad', 'voice'].includes(value)) setup.max = '12';
         render();
         return;
@@ -1920,6 +2015,10 @@ function createCaged({ player, app, redraw, show, mark }) {
       case 'reveal':
         submit(true);
         return;
+      case 'restoreGrip':
+        a.values = [...a.q.given];
+        focusQuestion();
+        return;
       case 'clear':
         a.values = a.q.kind === 'grip' ? [...a.q.given] : [];
         a.offset = a.q.offset ?? 0;
@@ -1937,7 +2036,7 @@ function createCaged({ player, app, redraw, show, mark }) {
       render();
       return;
     }
-    if (tab === 'explore' || connecting() || harmony() || melody()) {
+    if (tab === 'explore' || connecting() || harmony() || melody() || extending()) {
       changeView(action, value);
       return;
     }
@@ -1972,7 +2071,7 @@ function createCaged({ player, app, redraw, show, mark }) {
 
   function syncTempo() {
     bpm = Number(tempo.value);
-    if (active && (!question() || question().q.kind === 'path')) drawFoot();
+    if (active && (!question() || question().q.kind === 'path' || extensionType(question().q.type))) drawFoot();
   }
   tempo.addEventListener('input', syncTempo);
   for (const id of ['slower', 'faster']) document.getElementById(id).addEventListener('click', syncTempo);
