@@ -52,6 +52,14 @@
   outline: 2px solid #b9abff;
   outline-offset: 3px;
 }
+.xjc-active .xj-pin.bass {
+  border-radius: 25%;
+  outline: 2px solid var(--xjc-blue);
+  outline-offset: 3px;
+}
+.xjc-active .xjc-muted-row:not(:focus-within) {
+  opacity: 0.35;
+}
 .xjc-active .xj-pin.target {
   outline: 2px dashed var(--brass-ink);
   outline-offset: 3px;

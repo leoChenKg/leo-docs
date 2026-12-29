@@ -319,6 +319,7 @@ function createFretboard(player) {
     // Audio and chord shapes run low to high. The uppermost visual string is high E.
     for (let i = tuning.length - 1; i >= 0; i--) {
       const row = field('div', 'xj-wire' + (i > 3 ? ' steel' : ''));
+      if (lesson?.strings && !lesson.strings.includes(String(6 - i))) row.classList.add('xjc-muted-row');
       row.style.setProperty('--gauge', [4.3, 3.7, 3.1, 2.6, 2, 1.5][i] + 'px');
       const note = names[tuning[i] % 12],
         openPitch = pitch(note, tuning[i]);

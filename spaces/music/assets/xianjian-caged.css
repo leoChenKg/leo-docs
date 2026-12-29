@@ -374,7 +374,7 @@
   margin-block: 20px;
 }
 .xc-types > div {
-  padding: 18px 0;
+  padding: 12px 0;
   border-top: 1px solid var(--edge);
 }
 .xc-types b {
@@ -420,6 +420,37 @@
 }
 .xc-choices {
   margin-top: 4px;
+}
+.xc-components {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#xjc-shell .xc-components button[data-act] {
+  font-variant-numeric: tabular-nums;
+  padding-inline: clamp(6px, 1vw, 12px);
+}
+.xc-order {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #999592;
+}
+.xc-order span {
+  min-width: 30px;
+  line-height: 32px;
+  text-align: center;
+  border-radius: 6px;
+  background: #111214;
+  color: var(--accent);
+  font-size: 15px;
+}
+.xc-order .xc-wrong {
+  color: #ffaaa4;
+  background: #532a2870;
+}
+.xc-order .xc-right {
+  color: #94e7b6;
 }
 #xjc-shell .xc-choices button[data-act] {
   min-width: 46px;
@@ -640,6 +671,25 @@
   .xc-types > div {
     padding: 11px 0;
   }
+  #xjc-shell .xc-components button[data-act] {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .xc-harmony > :nth-child(2) {
+    order: 1;
+  }
+  .xc-harmony .xc-select select,
+  .xc-top .xc-line:has(.xc-compare) .xc-select select {
+    font-size: 12px;
+    padding-inline: 7px 22px;
+  }
+  .xc-top .xc-line:has(.xc-compare) .xc-select > span {
+    display: none;
+  }
+  .xc-top .xc-line:has(.xc-compare) > b {
+    order: -1;
+    width: 100%;
+  }
   #xjc-shell .xc-choices button[data-act] {
     min-width: 0;
     flex: 1;
@@ -708,6 +758,9 @@
 }
 .xc-band-C {
   color: #f4bb7e;
+}
+.xc-bands .xc-band-current {
+  box-shadow: inset 0 0 0 1px currentColor;
 }
 .xc-band-A {
   color: #a7d1fd;

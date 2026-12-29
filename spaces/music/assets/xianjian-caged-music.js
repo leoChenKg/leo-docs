@@ -29,6 +29,33 @@ function createCagedMusic({ tuning, shapes, names }) {
 
   const major = majorKeys.map((_, pc) => placements(pc));
 
+  function shared(g, h) {
+    return g.notes.filter((p) => h.frets[p.i] === p.f);
+  }
+
+  // In close position the bass determines the two upper notes. Compute their
+  // frets from the actual tuning, including the major third from G to B.
+  function triads(pc, strings) {
+    const bass = 6 - Number(strings[0]);
+    const steps = [0, 4, 7, 12, 16];
+    const result = [];
+    for (const p of points) {
+      if (p.i !== bass) continue;
+      const inversion = steps.indexOf((p.m - pc) % 12);
+      if (inversion < 0) continue;
+      const root = p.m - steps[inversion];
+      const notes = [p];
+      for (const j of [1, 2]) {
+        const i = bass + j;
+        const f = root + steps[inversion + j] - tuning[i];
+        if (f < 0 || f >= fretCount) break;
+        notes.push(points[i * fretCount + f]);
+      }
+      if (notes.length === 3) result.push({ notes, inversion });
+    }
+    return result;
+  }
+
   function closest(form, pc, from = 0) {
     return major[pc]
       .filter((g) => g.form === form)
@@ -53,5 +80,5 @@ function createCagedMusic({ tuning, shapes, names }) {
           .sort((a, b) => Math.abs(a.f - g.offset - 1.5) - Math.abs(b.f - g.offset - 1.5))[0],
     );
   }
-  return { forms, points, major, closest, grip, maxOffset, tone, nameOf, octave };
+  return { forms, points, major, shared, triads, closest, grip, maxOffset, tone, nameOf, octave };
 }

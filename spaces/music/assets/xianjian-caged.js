@@ -14,7 +14,7 @@ function createCaged({ player, app, redraw, show, mark }) {
   dialog.className = 'xc-dialog';
   dialog.setAttribute('aria-label', 'CAGED 学习记录与原理');
   shell.append(dialog);
-  const stageNames = ['指板认知', '五种基础指型与根音', '指型移动与移调'];
+  const stageNames = ['指板认知', '五种基础指型与根音', '指型移动与移调', '五型连接', '音程与三和弦'];
   const phases = ['学一学', '跟着练', '自己练', '换一个试试'];
   const levels = ['未开始', '学习中', '已跟练', '已独立完成', '已通过迁移练习'];
   const types = {
@@ -33,8 +33,23 @@ function createCaged({ player, app, redraw, show, mark }) {
     shift: '按半音移调',
     chord: '识别移动和弦',
     anchor: '从根音构建',
+    next: '判断相邻指型',
+    shared: '找共享音',
+    connect: '补全下一型',
+    order: '五型排序',
+    map: '全指板还原',
+    transpose: '换调定位',
+    interval: '识别音程',
+    locate: '定位音程',
+    third: '补回三音',
+    triad: '构建三和弦',
+    inversion: '识别转位',
+    voice: '还原指定转位',
     mixed: '混合练习',
   };
+  const stringGroups = { 654: '6、5、4 弦', 543: '5、4、3 弦', 432: '4、3、2 弦', 321: '3、2、1 弦' };
+  const inversions = ['原位', '第一转位', '第二转位'];
+  const degrees = ['1', '3', '5'];
   const ids = lessons.map((l) => l.id);
   const labels = { name: '音名', pitch: '音高', degree: '级数', dot: '圆点', blank: '空指板' };
   const storageKey = 'xianjian:caged:v1';
@@ -72,18 +87,20 @@ function createCaged({ player, app, redraw, show, mark }) {
     sequence = null,
     timer,
     paused = false;
-  const setup = { type: 'name', shape: '', pc: '', max: '12', count: '5', help: 'none' };
+  const setup = { type: 'name', shape: '', pc: '', strings: '', max: '12', count: '5', help: 'none' };
   const isStudy = () => tab === 'learn' && phase === 0;
   const question = () => (tab === 'practice' ? round?.current : tab === 'learn' ? quiz : null);
   const lessonFor = (type) => lessons.find((l) => l.type === type) || lessons.find((l) => stepOf(l) === 2);
   const current = () => (tab === 'explore' ? explore : study);
   const stepOf = (l) => Number(l.id[0]);
+  const connecting = () => isStudy() && stepOf(lesson) === 4;
+  const harmony = () => (isStudy() || tab === 'explore') && ['intervals', 'triads'].includes(current().layer);
   const setLevel = (value) => {
     progress.levels[lesson.id] = Math.max(progress.levels[lesson.id] || 0, value);
     save();
   };
   function save() {
-    const data = JSON.stringify(progress);
+    const data = JSON.stringify({ ...progress, version: 2 });
     if (embedded) window.parent.postMessage({ type: 'xianjian:progress-write', data }, '*');
     else
       try {
@@ -111,12 +128,14 @@ function createCaged({ player, app, redraw, show, mark }) {
               Object.hasOwn(types, r.type) &&
               Number.isInteger(r.seed) &&
               (r.shape == null || forms.includes(r.shape)) &&
+              (r.strings == null || (typeof r.strings === 'string' && Object.hasOwn(stringGroups, r.strings))) &&
               (r.pc == null || (Number.isInteger(r.pc) && major[r.pc])) &&
               (r.lesson == null || ids.includes(r.lesson)) &&
               [undefined, 5, 12, 20].includes(r.max) &&
               [undefined, 0, 1, 2].includes(r.variant),
           )
-          .slice(-40);
+          .slice(-40)
+          .map((r) => (r.type === 'mixed' && record.version !== 2 ? { ...r, legacy: true } : r));
     } catch {
       /* Invalid records can be discarded. */
     }
@@ -149,6 +168,30 @@ function createCaged({ player, app, redraw, show, mark }) {
 
   function studyDefaults() {
     const id = lesson.id;
+    if (stepOf(lesson) === 4) {
+      const pair = ['4.2', '4.3'].includes(id);
+      return {
+        form: pair ? 'A' : 'C',
+        offset: pair ? 3 : 0,
+        filter: pair ? 'pair' : id === '4.1' ? 'build' : 'all',
+        layer: 'shape',
+        label: 'name',
+        direction: 'up',
+        style: 'strum',
+      };
+    }
+    if (stepOf(lesson) === 5) {
+      return {
+        form: 'A',
+        offset: 3,
+        layer: ['5.1', '5.2', '5.3'].includes(id) ? 'intervals' : 'triads',
+        strings: '321',
+        inversion: 0,
+        label: 'degree',
+        sameString: id === '5.1',
+        degrees: id === '5.3' ? ['1', '5'] : [...degrees],
+      };
+    }
     const reference = id === '1.4' ? point(3, 5) : id === '1.5' || id === '1.7' ? point(1, 3) : point(0, 0);
     const form = lesson.shape || (id === '3.4' ? 'A' : 'E');
     const offset = id === '3.3' || id === '3.4' ? 3 : id === '3.5' ? 5 : 0;
@@ -166,6 +209,41 @@ function createCaged({ player, app, redraw, show, mark }) {
   }
   function exploreFromLesson() {
     const q = question();
+    if (q && (groups[3].includes(q.q.type) || groups[4].includes(q.q.type))) {
+      const { type, pc, shape, strings, inversion } = q.q;
+      const g = closest(shape || 'A', pc, q.offset);
+      const layer = strings ? 'triads' : groups[4].includes(type) ? 'intervals' : 'shape';
+      const keys = q.q.given || (q.submitted ? [...q.result.right, ...q.result.missing] : q.values);
+      const voicing = strings && music.triads(pc, strings).find((v) => v.notes.every((p) => keys.includes(p.key)));
+      return {
+        form: g.form,
+        offset: g.offset,
+        label: layer === 'shape' ? 'name' : 'degree',
+        filter: type === 'shared' ? 'pair' : ['map', 'order'].includes(type) ? 'all' : 'single',
+        layer,
+        strings: strings || '321',
+        inversion: voicing?.inversion ?? inversion ?? 0,
+        bassFret: voicing?.notes[0].f,
+        degrees: [...degrees],
+        lock: '',
+        degree: '',
+        direction: 'up',
+        style: 'strum',
+      };
+    }
+    if (!q && stepOf(lesson) >= 4) {
+      const other = study.filter === 'other' && neighbor(grip(study.form, study.offset));
+      const filter = study.filter === 'build' ? 'all' : other ? 'single' : study.filter;
+      return {
+        ...study,
+        form: other ? other.form : study.form,
+        offset: other ? other.offset : study.offset,
+        filter: filter || 'single',
+        lock: '',
+        degree: '',
+        degrees: [...(study.degrees || degrees)],
+      };
+    }
     const fromNote = (q && !q.q.shape) || (!q && stepOf(lesson) === 1);
     const form = q?.q.shape || (fromNote ? 'C' : study.form);
     const offset = fromNote && q ? closest('C', q.q.pc).offset : (q?.offset ?? (fromNote ? 0 : study.offset));
@@ -247,6 +325,8 @@ function createCaged({ player, app, redraw, show, mark }) {
     );
   }
   function studyControls() {
+    if (connecting()) return connectionControls();
+    if (harmony()) return harmonyControls();
     const { id } = lesson,
       s = study,
       g = grip(s.form, s.offset);
@@ -302,11 +382,136 @@ function createCaged({ player, app, redraw, show, mark }) {
     return line(controls, ranges());
   }
 
-  function exploreControls() {
-    const s = explore,
-      g = grip(s.form, s.offset),
-      list = major[g.pc];
+  function positionControls(s, g) {
+    const list = major[g.pc];
     const index = list.findIndex((v) => v.offset === g.offset);
+    return line(
+      button('← 上一把位', 'neighbor', -1, null, '', s.lock === 'shape' || index === 0),
+      button('下一把位 →', 'neighbor', 1, null, '', s.lock === 'shape' || index === list.length - 1),
+    );
+  }
+
+  function connectionControls() {
+    const s = study,
+      g = grip(s.form, s.offset);
+    const other = neighbor(g);
+    const shown = s.filter === 'other' ? other : g;
+    const filters = {
+      single: g.form + ' 型',
+      other: other.form + ' 型',
+      pair: '两型叠加',
+      shared: '只看共享音',
+      build: '逐型加入',
+      all: '完整分布',
+    };
+    return (
+      line(
+        line(select('根音', 'root', roots, g.pc), group('起始指型', 'form', formLabels, s.form)),
+        positionControls(s, g),
+        ranges(),
+      ) +
+      line(
+        select('显示', 'filter', filters, s.filter, 'xc-compare'),
+        tourOptions(s),
+        '<b>' +
+          g.name +
+          ' 大三和弦 · ' +
+          shown.form +
+          ' 型　' +
+          shown.offset +
+          '～' +
+          Math.max(...shown.frets) +
+          ' 品</b>',
+      )
+    );
+  }
+
+  function tourOptions(s) {
+    return line(
+      select('演示', 'style', { strum: '扫弦', split: '逐弦分解' }, s.style || 'strum'),
+      select('方向', 'direction', { up: '低到高', down: '高到低', both: '往返' }, s.direction || 'up'),
+    );
+  }
+
+  function layerControl(s) {
+    return select(
+      '图层',
+      'layer',
+      {
+        shape: '和弦指法',
+        root: '仅根音',
+        intervals: '音程对照',
+        triads: '局部三和弦',
+        arp: '和弦内音',
+        major5: '大调五声音阶',
+        major: '自然大调',
+      },
+      s.layer,
+    );
+  }
+
+  // Choose an ascending set relative to the first root position. If a voicing
+  // would cross fret 20, use its lower octave on the same three strings.
+  function voicings(s) {
+    const options = music.triads(grip(s.form, s.offset).pc, s.strings);
+    const root = options.findIndex((v) => v.inversion === 0);
+    return inversions.map((_, i) => options[root + i] || options.find((v) => v.inversion === i));
+  }
+
+  function harmonyNotes(s) {
+    const g = grip(s.form, s.offset);
+    if (s.layer === 'triads') {
+      const chosen = s.bassFret != null && music.triads(g.pc, s.strings).find((v) => v.notes[0].f === s.bassFret);
+      return (chosen || voicings(s)[s.inversion]).notes;
+    }
+    if (!s.sameString) return g.notes;
+    const { i, f } = g.notes[0];
+    const start = f + 7 < fretCount ? f : f - 12;
+    return [0, 4, 7].map((step) => point(i, start + step));
+  }
+
+  function harmonyControls() {
+    const s = current(),
+      g = grip(s.form, s.offset);
+    const triad = s.layer === 'triads';
+    const settings = line(
+      select('根音', 'root', roots, g.pc),
+      triad ? select('弦组', 'strings', stringGroups, s.strings) : select('指型', 'form', formLabels, s.form),
+    );
+    const choices = triad
+      ? line(group('三和弦转位', 'inversion', inversions, s.inversion), button('下一转位 →', 'invert'))
+      : group('观察方式', 'basis', { string: '同弦推算', grip: '回到指型' }, s.sameString ? 'string' : 'grip');
+    const chips = scaleTones(g.pc, 'major')
+      .filter((t) => degrees.includes(t.degree))
+      .map((t) =>
+        button(
+          t.degree + ' · ' + t.name + '　' + t.step + ' 半音',
+          'component',
+          t.degree,
+          s.degrees.includes(t.degree),
+        ),
+      );
+    return (
+      (tab === 'explore' ? title(g.name + ' 大三和弦', '探索', layerControl(s)) : '') +
+      '<div class="xc-line xc-harmony">' +
+      settings +
+      choices +
+      ranges() +
+      '</div>' +
+      line(
+        '<div class="xc-components" role="group" aria-label="选择一个或多个和弦音">' + chips.join('') + '</div>',
+        line(
+          '<span>可多选试听</span>',
+          group('标记', 'label', { name: '音名', degree: '级数', pitch: '音高' }, s.label),
+        ),
+      )
+    );
+  }
+
+  function exploreControls() {
+    if (harmony()) return harmonyControls();
+    const s = explore,
+      g = grip(s.form, s.offset);
     const changes =
       s.lock === 'shape'
         ? select('根音', 'root', roots, g.pc)
@@ -326,12 +531,7 @@ function createCaged({ player, app, redraw, show, mark }) {
         ranges(),
       ) +
       line(
-        select(
-          '图层',
-          'layer',
-          { shape: '和弦指法', root: '仅根音', arp: '和弦内音', major5: '大调五声音阶', major: '自然大调' },
-          s.layer,
-        ),
+        layerControl(s),
         select(
           '突出',
           'degree',
@@ -339,10 +539,7 @@ function createCaged({ player, app, redraw, show, mark }) {
           s.degree,
         ),
         group('标记', 'label', labels, s.label),
-        line(
-          button('← 上一把位', 'neighbor', -1, null, '', s.lock === 'shape' || index === 0),
-          button('下一把位 →', 'neighbor', 1, null, '', s.lock === 'shape' || index === list.length - 1),
-        ),
+        positionControls(s, g),
       )
     );
   }
@@ -352,7 +549,15 @@ function createCaged({ player, app, redraw, show, mark }) {
       if (stepOf(lesson) === 1 && isStudy()) return place(picked) + ' · ' + sound(picked);
       const pc = grip(current().form, current().offset).pc;
       const interval = tone(picked.m, pc);
-      return place(picked) + ' · ' + sound(picked, pc) + ' · ' + (interval ? interval.degree + ' 级' : '音阶外');
+      const now = sequence?.items[sequence.index - 1]?.now;
+      return (
+        (now ? now + '　' : '') +
+        place(picked) +
+        ' · ' +
+        sound(picked, pc) +
+        ' · ' +
+        (interval ? interval.degree + ' 级' : '音阶外')
+      );
     }
     if (isStudy() && stepOf(lesson) === 1) {
       const s = study;
@@ -364,6 +569,44 @@ function createCaged({ player, app, redraw, show, mark }) {
     }
     const s = current(),
       g = grip(s.form, s.offset);
+    if (harmony()) {
+      const notes = harmonyNotes(s);
+      const names = notes.map((p) => nameOf(p.m, g.pc)).join('  ');
+      if (s.layer === 'intervals') {
+        if (s.sameString)
+          return '第 ' + (6 - notes[0].i) + ' 弦 · ' + notes.map((p) => p.f + ' 品 ' + sound(p, g.pc)).join(' → ');
+        return g.name + ' 大三和弦 · ' + g.form + ' 型　' + names;
+      }
+      const source = major[g.pc].find((v) => notes.every((p) => v.frets[p.i] === p.f));
+      const bass = nameOf(notes[0].m, g.pc);
+      return [
+        g.name + (s.inversion ? '/' + bass : '') + ' · ' + inversions[s.inversion],
+        '最低音 ' + bass + '，根音 ' + g.name,
+        notes.map((p) => p.f).join(' ') + ' 品 · ' + names,
+        source ? '取自 ' + source.form + ' 型' : '',
+      ]
+        .filter(Boolean)
+        .join('　');
+    }
+    if (connecting()) {
+      const other = neighbor(g);
+      if (['pair', 'shared'].includes(s.filter)) {
+        const same = music.shared(g, other);
+        return (
+          g.form +
+          ' / ' +
+          other.form +
+          ' 型 · ' +
+          (same.map((p) => place(p) + ' ' + nameOf(p.m, g.pc)).join('、') || '没有同弦同品的共享音')
+        );
+      }
+      if (s.filter === 'build' || s.filter === 'all')
+        return connectionShapes(s, g)
+          .map((v) => v.form)
+          .join(' → ');
+      const shown = s.filter === 'other' ? other : g;
+      return shown.form + ' 型　' + shown.frets.map((f) => (f < 0 ? '×' : f)).join(' ');
+    }
     if (tab === 'explore' && s.label === 'blank') return '';
     const extra =
       tab === 'explore' && ['pair', 'shared'].includes(s.filter) ? ' / ' + neighbor(g).form + ' 型' : '';
@@ -423,22 +666,33 @@ function createCaged({ player, app, redraw, show, mark }) {
     const index = ids.indexOf(lesson.id);
     const chord = tab === 'explore' || stepOf(lesson) > 1;
     let legend = chord ? '<span class="xc-key">根音</span>　● 指法' : '点弦听音';
+    if (harmony()) {
+      legend = '<span class="xc-key">根音</span>　● 和弦音';
+      if (current().layer === 'triads') legend += '　<span class="xc-extra">▢ 最低音</span>';
+    } else if (connecting() || tab === 'explore') {
+      if (['pair', 'shared'].includes(current().filter)) legend += '　<span class="xc-shared">◎ 共享位置</span>';
+    }
     if (tab === 'explore') {
-      if (['pair', 'shared'].includes(explore.filter)) legend += '　<span class="xc-shared">◎ 共享位置</span>';
       if (['arp', 'major5', 'major'].includes(explore.layer)) legend += '　<span class="xc-extra">● 附加音</span>';
       if (explore.label === 'blank') legend = '点弦揭示音名';
     }
+    const listening = harmony()
+      ? line(button('听所选音', 'listen', 'chord'), current().layer === 'triads' ? voicingActions(current()) : '')
+      : connecting()
+        ? line(button('听当前指型', 'listen', 'chord'), button('连续五型', 'listen', 'tour'))
+        : '';
     const actions =
       tab === 'explore'
-        ? line(
+        ? listening ||
+          line(
             button('听和弦', 'listen', 'chord'),
             button('听分解', 'listen', 'split'),
             button('听琶音', 'listen', 'arp'),
             button('听音阶', 'listen', 'scale'),
-            button('连续五型', 'listen', 'tour', null, '', explore.lock === 'shape'),
+            explore.lock === 'shape' ? '' : line(tourOptions(explore), button('连续五型', 'listen', 'tour')),
           )
         : line(
-            chord ? button('听和弦', 'listen', 'chord') : '',
+            listening || (chord ? button('听和弦', 'listen', 'chord') : ''),
             button('重新学习', 'lesson', lesson.id),
             go('开始跟练', 'phase', 1),
           );
@@ -448,6 +702,17 @@ function createCaged({ player, app, redraw, show, mark }) {
       (isStudy()
         ? `<div class="xc-task">${info(lesson.task)}${button(index === ids.length - 1 ? '去专项练习' : '下一课 →', 'nextLesson')}</div>`
         : '');
+  }
+
+  function voicingActions(s) {
+    const bass = harmonyNotes(s)[0];
+    const other = music
+      .triads(grip(s.form, s.offset).pc, s.strings)
+      .find((v) => v.inversion === s.inversion && v.notes[0].f !== bass.f);
+    return (
+      button('连听三种转位', 'listen', 'inversions') +
+      (other ? button(other.notes[0].f < bass.f ? '低八度' : '高八度', 'octave', other.notes[0].f) : '')
+    );
   }
 
   // The practice and lesson views use exactly the same input and grading rules.
@@ -469,19 +734,28 @@ function createCaged({ player, app, redraw, show, mark }) {
   }
   function practiceOptions() {
     const type = setup.type;
-    const hasRange = groups[0].includes(type);
-    const hasShape = !hasRange && type !== 'mixed' && type !== 'identify';
-    const hasNote = ['find', 'all', 'move', 'shift', 'anchor'].includes(type);
+    const hasStrings = ['triad', 'inversion', 'voice'].includes(type);
+    const hasRange = groups[0].includes(type) || ['triad', 'voice'].includes(type);
+    const hasShape =
+      (groups[1].includes(type) && type !== 'identify') ||
+      groups[2].includes(type) ||
+      ['next', 'shared', 'connect', 'transpose', 'interval', 'locate', 'third'].includes(type);
+    const hasNote =
+      ['find', 'all', 'move', 'shift', 'anchor'].includes(type) ||
+      groups[3].includes(type) ||
+      groups[4].includes(type);
     const opts = { type };
     if (hasShape && setup.shape) opts.shape = setup.shape;
     if (hasNote && setup.pc !== '') opts.pc = Number(setup.pc);
+    if (hasStrings && setup.strings) opts.strings = setup.strings;
     if (hasRange) opts.max = Number(setup.max);
-    return { opts, hasShape, hasNote, hasRange };
+    return { opts, hasShape, hasNote, hasRange, hasStrings };
   }
   function practiceSetup() {
-    const { hasShape, hasNote, hasRange } = practiceOptions();
+    const { hasShape, hasNote, hasRange, hasStrings } = practiceOptions();
+    const ranges = { 12: '0～12 品', 20: '0～20 品' };
     return `<div class="xc-config">${title('今天练什么？', '专项练习')}
-      ${info('选择一个题型，或用混合练习检查三个阶段。作答后可以回看解析，单独重练错题。')}
+      ${info('选择一个题型，或用混合练习检查五个阶段。作答后可以回看解析，单独重练错题。')}
       <div class="xc-types">${groups
         .map(
           (entries, i) =>
@@ -492,13 +766,14 @@ function createCaged({ player, app, redraw, show, mark }) {
         hasShape ? select('指型', 'shape', { ...formLabels, '': '随机' }, setup.shape) : '',
         hasNote
           ? select(
-              '目标音',
+              groups[3].includes(setup.type) || groups[4].includes(setup.type) ? '根音' : '目标音',
               'pc',
               { ...(['find', 'all'].includes(setup.type) ? player.names : majorKeys), '': '随机' },
               setup.pc,
             )
           : '',
-        hasRange ? select('范围', 'max', { 5: '0～5 品', 12: '0～12 品', 20: '0～20 品' }, setup.max) : '',
+        hasStrings ? select('弦组', 'strings', { ...stringGroups, '': '随机' }, setup.strings) : '',
+        hasRange ? select('范围', 'max', hasStrings ? ranges : { 5: '0～5 品', ...ranges }, setup.max) : '',
         select('数量', 'count', { 5: '5 题', 10: '10 题', 20: '20 题', 0: '不限' }, setup.count),
         select('提示', 'help', { none: '无提示', part: '部分提示', full: '完整提示' }, setup.help),
       )}
@@ -506,7 +781,7 @@ function createCaged({ player, app, redraw, show, mark }) {
   }
   function report() {
     const { total, alone, helped, revealed, skipped, errors } = round;
-    const weak = [...new Set(errors.map((r) => types[r.type]))];
+    const weak = [...round.weak].map((type) => types[type]);
     return `<div class="xc-config">${title('本轮完成', '共 ' + total + ' 题')}
       <div class="xc-summary">${Object.entries({
         独立完成: alone,
@@ -529,6 +804,7 @@ function createCaged({ player, app, redraw, show, mark }) {
       revealed: 0,
       skipped: 0,
       errors: [],
+      weak: new Set(),
       current: null,
     };
     tab = 'practice';
@@ -550,14 +826,22 @@ function createCaged({ player, app, redraw, show, mark }) {
         const q = round.current.q;
         if (!prev || prev.prompt !== q.prompt || String(prev.given) !== String(q.given)) break;
       }
+      shell.parentElement.scrollTop = 0;
     }
     focusQuestion();
+  }
+  function hintStart(a) {
+    const { q } = a;
+    if (q.kind !== 'voicing' || (!a.submitted && a.hint !== 2)) return q.start;
+    const answer = a.result || grade(q, a.values);
+    const frets = [...answer.right, ...answer.missing].map((key) => byKey.get(key).f);
+    return Math.max(0, Math.min(...frets) - 1);
   }
   function focusQuestion() {
     const q = question().q;
     render({
-      start: q.start,
-      full: q.max > 5 && q.kind === 'points' && part('main').clientWidth >= 850,
+      start: hintStart(question()),
+      full: q.max > 5 && ['points', 'voicing'].includes(q.kind) && part('main').clientWidth >= 850,
       live: false,
     });
   }
@@ -575,7 +859,10 @@ function createCaged({ player, app, redraw, show, mark }) {
       else if (!correct) round.revealed++;
       else if (helped) round.helped++;
       else round.alone++;
-      if (!correct) round.errors.push(recipe);
+      if (!correct) {
+        round.errors.push(recipe);
+        round.weak.add(a.q.type);
+      }
     } else if (correct) {
       setLevel(helped ? 2 : phase + 1);
       return;
@@ -590,7 +877,9 @@ function createCaged({ player, app, redraw, show, mark }) {
     a.submitted = true;
     record(a);
     const firstMiss = byKey.get(a.result.missing[0]);
-    if (a.q.kind === 'move') render({ start: Math.max(0, Number(a.q.answer[0]) - 1) });
+    if (a.q.kind === 'order') render({ full: true });
+    else if (a.q.kind === 'voicing') render({ start: hintStart(a) });
+    else if (a.q.kind === 'move') render({ start: Math.max(0, Number(a.q.answer[0]) - 1) });
     else if (firstMiss && !view.full && (firstMiss.f < view.first || firstMiss.f >= view.first + view.span))
       render({ start: Math.max(0, firstMiss.f - 2) });
     else render();
@@ -616,6 +905,20 @@ function createCaged({ player, app, redraw, show, mark }) {
         : '')
     );
   }
+  function orderControls(a) {
+    const { q, values, submitted } = a;
+    const buttons = q.choices.map((v) => button(v + ' 型', 'order', v, values.includes(v), '', submitted));
+    const slots = q.answer.map((correct, i) => {
+      const value = values[i];
+      const cls = submitted && value ? (value === correct ? 'xc-right' : 'xc-wrong') : '';
+      return '<span class="' + cls + '">' + (value || '·') + '</span>';
+    });
+    return line(
+      '<div class="xc-choices">' + buttons.join('') + '</div>',
+      '<div class="xc-order" aria-label="所选顺序">' + slots.join(' → ') + '</div>',
+    );
+  }
+
   function answerControls(a) {
     const { q, values, submitted, result } = a;
     const chosen = selection(a);
@@ -641,7 +944,9 @@ function createCaged({ player, app, redraw, show, mark }) {
             )
             .join('') +
           '</div>'
-        : '';
+        : q.kind === 'order'
+          ? orderControls(a)
+          : '';
     if (submitted) {
       const ok = result.ok && !a.reviewed;
       let message = a.reviewed
@@ -653,7 +958,7 @@ function createCaged({ player, app, redraw, show, mark }) {
               ? '回答正确 · 借助探索'
               : '回答正确'
           : result.message;
-      if (q.kind === 'grip' || q.kind === 'points')
+      if (['grip', 'points', 'voicing'].includes(q.kind))
         message += `　✓ ${result.right.length}　误选 ${result.wrong.length}　遗漏 ${result.missing.length}`;
       const next =
         tab === 'practice'
@@ -663,18 +968,25 @@ function createCaged({ player, app, redraw, show, mark }) {
             : go(phases[phase + 1], 'phase', phase + 1);
       return (
         choices +
-        `<div class="xc-answer" data-ok="${ok}" role="status"><b>${message}</b>${info(q.explain)}</div>` +
+        `<div class="xc-answer" data-ok="${ok}" role="status"><b>${message}</b>${info(result.explain || q.explain)}</div>` +
         line(button('重新练习', 'redo'), button('查看原理', 'principle'), next)
       );
     }
     const caption =
       q.kind === 'grip'
         ? '已选 ' + values.length + ' / 6 弦'
-        : q.kind === 'points'
-          ? '已选 ' + values.length + ' 处'
-          : '';
+        : q.kind === 'voicing'
+          ? '已选 ' + values.length + ' / 3 弦'
+          : q.kind === 'order'
+            ? '依次点选，再点一次取消'
+            : q.kind === 'points'
+              ? '已选 ' + values.length + ' 处'
+              : '';
     let help = a.hint ? q.hint : '';
-    if (a.hint === 2) help += q.kind === 'choice' ? ' 正确选项已标出。' : ' 虚线圈提示目标位置。';
+    if (a.hint === 2) {
+      if (q.kind === 'order') help += ' 顺序为 ' + q.answer.join(' → ') + '。';
+      else help += q.kind === 'choice' ? ' 正确选项已标出。' : ' 虚线圈提示目标位置。';
+    }
     const progressText =
       feedback ||
       (checking?.message ?? (a.retry ? '正在重练，保留首次成绩。' : a.assisted ? '已借助自由探索。' : ''));
@@ -742,7 +1054,7 @@ function createCaged({ player, app, redraw, show, mark }) {
     } else {
       quiz = null;
       study = studyDefaults();
-      render({ start: Math.max(0, study.offset - 1), full: id === '1.7' });
+      render(lessonView());
     }
     shell.parentElement.scrollTop = 0;
   }
@@ -817,7 +1129,7 @@ function createCaged({ player, app, redraw, show, mark }) {
     });
   }
   function inLayer(layer, t, inShape) {
-    const triad = ['1', '3', '5'].includes(t.degree);
+    const triad = degrees.includes(t.degree);
     return {
       shape: inShape && triad,
       root: !t.step,
@@ -826,38 +1138,83 @@ function createCaged({ player, app, redraw, show, mark }) {
       major: true,
     }[layer];
   }
+  function connectionShapes(s, g) {
+    if (s.filter === 'all') return major[g.pc];
+    if (s.filter === 'build') return major[g.pc].filter((v) => v.offset <= g.offset);
+    if (s.filter === 'other') return [neighbor(g)];
+    if (['pair', 'shared'].includes(s.filter)) return [g, neighbor(g)];
+    return [g];
+  }
+  function lessonView() {
+    const s = current();
+    if (harmony()) {
+      const frets = harmonyNotes(s).map((p) => p.f);
+      const first = Math.min(...frets);
+      const { span } = fretRange(part('main').clientWidth, 0, false);
+      const size = Math.max(...frets) - first + 1;
+      return { start: Math.max(0, first - Math.floor((span - size) / 2)), full: size > span };
+    }
+    if (connecting() || tab === 'explore') {
+      const g = grip(s.form, s.offset);
+      const shapes = connectionShapes(s, g);
+      const from = Math.min(...shapes.map((v) => v.offset));
+      const last = Math.max(...shapes.flatMap((v) => v.frets));
+      return { start: from, full: s.filter === 'all' || last - from >= 6 };
+    }
+    return { start: Math.max(0, s.offset - 1), full: lesson.id === '1.7' };
+  }
+  function harmonyPins(pins) {
+    const s = current();
+    const pc = grip(s.form, s.offset).pc;
+    const triad = s.layer === 'triads';
+    const notes = harmonyNotes(s);
+    for (const p of notes) {
+      const t = tone(p.m, pc);
+      if (!s.degrees.includes(t.degree)) continue;
+      const bass = triad && p === notes[0];
+      pins.set(p.key, {
+        text: s.label === 'pitch' ? sound(p, pc) : s.label === 'name' ? t.name : t.degree,
+        css: (t.step ? '' : 'root') + (bass ? ' bass' : ''),
+        label: sound(p, pc) + '，' + t.degree + ' 级' + (bass ? '，最低音' : ''),
+      });
+    }
+    const strings = triad ? s.strings : s.sameString ? String(6 - notes[0].i) : '';
+    return { pins, strings, allow3D: true };
+  }
+  function markBands(shapes, offset = -1) {
+    if (view.live) return;
+    const last = view.first + view.span - 1;
+    for (const [row, v] of shapes.entries()) {
+      const from = Math.max(v.offset, view.first),
+        to = Math.min(last, Math.max(...v.frets));
+      if (from > to) continue;
+      const band = document.createElement('span');
+      band.textContent = v.form;
+      band.title = v.form + ' 型 · ' + v.offset + '～' + Math.max(...v.frets) + ' 品';
+      band.style.gridArea = (row % 2) + 1 + ' / ' + (from - view.first + 1) + ' / auto / ' + (to - view.first + 2);
+      band.className = 'xc-band-' + v.form;
+      if (v.offset === offset) band.classList.add('xc-band-current');
+      bands.append(band);
+    }
+  }
   function exploration(pins) {
-    const s = explore,
+    const s = current(),
       g = grip(s.form, s.offset);
     const overlay = s.filter === 'pair' || s.filter === 'shared';
     const other = neighbor(g);
-    const shapes = s.filter === 'all' ? major[g.pc] : overlay ? [g, other] : [g];
-    if (!view.live && s.filter !== 'single' && s.label !== 'blank') {
-      const last = view.first + view.span - 1;
-      for (const [row, v] of shapes.entries()) {
-        const from = Math.max(v.offset, view.first),
-          to = Math.min(last, Math.max(...v.frets));
-        if (from > to) continue;
-        const band = document.createElement('span');
-        band.textContent = v.form;
-        band.title = v.form + ' 型 · ' + v.offset + '～' + Math.max(...v.frets) + ' 品';
-        band.style.gridArea =
-          (row % 2) + 1 + ' / ' + (from - view.first + 1) + ' / auto / ' + (to - view.first + 2);
-        band.className = 'xc-band-' + v.form;
-        bands.append(band);
-      }
-    }
+    const shapes = connectionShapes(s, g);
+    if (s.filter !== 'single' && s.label !== 'blank') markBands(shapes, g.offset);
     if (s.label !== 'blank') {
       const current = new Set(g.notes.map((p) => p.key));
-      const matches = new Set(other.notes.map((p) => p.key));
+      const common = overlay ? music.shared(g, other) : [];
       const inShape = new Set(shapes.flatMap((v) => v.notes.map((p) => p.key)));
       for (const p of points) {
         const t = tone(p.m, g.pc);
         if (!t || (s.degree && t.degree !== s.degree)) continue;
-        const shared = overlay && current.has(p.key) && matches.has(p.key);
+        const shared = common.includes(p);
         if (s.filter === 'shared' && !shared) continue;
         const chord = inShape.has(p.key);
-        const triad = ['1', '3', '5'].includes(t.degree);
+        const triad = degrees.includes(t.degree);
         const penta = triad || ['2', '6'].includes(t.degree);
         if (!inLayer(s.layer, t, chord)) continue;
         const css = [
@@ -878,6 +1235,19 @@ function createCaged({ player, app, redraw, show, mark }) {
   function questionPins(pins, a) {
     const { q, values, submitted, result } = a;
     const hint = a.hint >= 2 && !submitted;
+    if (q.kind === 'order') {
+      if (hint || submitted) {
+        const cycle = major[q.pc].slice(0, forms.length);
+        markBands(cycle);
+        for (const g of cycle) {
+          g.notes.forEach((p) =>
+            pins.set(p.key, { text: nameOf(p.m, q.pc), css: p.m % 12 === q.pc ? 'root' : '' }),
+          );
+        }
+      }
+      return { pins, allow3D: false };
+    }
+    if (q.type === 'map' && (hint || submitted)) markBands(major[q.pc]);
     if (q.kind === 'move') {
       const offset = submitted ? Number(q.answer[0]) : a.offset;
       if (hint || submitted) {
@@ -888,18 +1258,20 @@ function createCaged({ player, app, redraw, show, mark }) {
       return { pins, barre: offset, draggable: !submitted, allow3D: false };
     }
     for (const key of q.given || []) {
+      const fixed = q.kind === 'grip';
       pins.set(key, {
-        text: q.kind === 'grip' ? nameOf(byKey.get(key).m, q.pc) : '',
-        css: q.kind === 'grip' ? 'root' : 'target dot',
+        text: fixed ? nameOf(byKey.get(key).m, q.pc) : '',
+        css: fixed ? (q.type === 'connect' ? 'shared' : 'root') : 'target dot',
         label: '题目给定',
       });
     }
     if (q.kind !== 'choice') {
-      if (hint)
-        for (const k of q.answer)
-          if (!pins.has(k) || q.kind === 'points') pins.set(k, { text: '', css: 'ghost', label: '提示位置' });
       const gradeNow = submitted ? result : hint ? grade(q, values) : null;
+      if (hint)
+        for (const k of gradeNow.missing)
+          if (!pins.has(k) || q.kind === 'points') pins.set(k, { text: '', css: 'ghost', label: '提示位置' });
       for (const k of values) {
+        if (q.type === 'connect' && q.given.includes(k)) continue;
         const correct = gradeNow?.right.includes(k);
         pins.set(k, {
           text: !gradeNow ? '●' : correct ? '✓' : '×',
@@ -913,12 +1285,21 @@ function createCaged({ player, app, redraw, show, mark }) {
         const p = byKey.get(k);
         if (p)
           pins.set(k, {
-            text: q.type === 'chord' ? nameOf(p.m, q.pc) : player.names[p.m % 12],
+            text:
+              q.type === 'chord' || groups[4].includes(q.type) || q.type === 'next'
+                ? nameOf(p.m, q.pc)
+                : player.names[p.m % 12],
             css: p.m % 12 === q.pc ? 'root' : '',
           });
       }
     }
-    return { pins, hideTuning: !submitted && q.type === 'name', mute: q.kind === 'grip', allow3D: false };
+    return {
+      pins,
+      strings: q.strings,
+      hideTuning: !submitted && q.type === 'name',
+      mute: q.kind === 'grip',
+      allow3D: false,
+    };
   }
   function prepare(next) {
     bands.replaceChildren();
@@ -929,7 +1310,8 @@ function createCaged({ player, app, redraw, show, mark }) {
       a = question();
     if (a) return questionPins(pins, a);
     if (tab === 'practice') return { pins, allow3D: false };
-    if (tab === 'explore') return exploration(pins);
+    if (harmony()) return harmonyPins(pins);
+    if (tab === 'explore' || connecting()) return exploration(pins);
     if (stepOf(lesson) === 1) return basics(pins);
     const s = study;
     const moving = stepOf(lesson) === 3;
@@ -949,21 +1331,26 @@ function createCaged({ player, app, redraw, show, mark }) {
     if (p) player.play(i, f, 0.84);
     if (a) {
       const { q } = a;
-      if (a.submitted || !['points', 'grip'].includes(q.kind)) return;
+      if (a.submitted || !['points', 'grip', 'voicing'].includes(q.kind)) return;
+      if (q.strings && !q.strings.includes(String(6 - i))) {
+        feedback = '请在 ' + stringGroups[q.strings] + ' 上各选一个位置。';
+        drawFoot();
+        return;
+      }
       if (f > q.max) {
         feedback = '题目范围是 0～' + q.max + ' 品。';
         drawFoot();
         return;
       }
       if (q.kind === 'grip' && q.given.some((key) => key[0] === String(i))) {
-        feedback = '这根弦的根音已给定，试试其他弦。';
+        feedback = q.type === 'connect' ? '这是两型的共享音，保持原位。' : '这根弦的根音已给定，试试其他弦。';
         drawFoot();
         return;
       }
       feedback = '';
       if (a.values.includes(k)) a.values = a.values.filter((v) => v !== k);
       else {
-        if (q.kind === 'grip') a.values = a.values.filter((v) => v[0] !== String(i));
+        if (q.kind === 'grip' || q.kind === 'voicing') a.values = a.values.filter((v) => v[0] !== String(i));
         a.values.push(k);
       }
       redraw();
@@ -1002,14 +1389,49 @@ function createCaged({ player, app, redraw, show, mark }) {
     mark(null);
     if (update && active) drawFoot();
   }
+  function connectionPath(type, s, g) {
+    const other = neighbor(g);
+    if (type === 'chord') return [{ notes: (s.filter === 'other' ? other : g).notes, beats: 1 }];
+    if (s.filter === 'shared' && type !== 'tour') {
+      const notes = music.shared(g, other);
+      if (s.direction === 'down') notes.reverse();
+      if (s.style !== 'split') return [{ notes, beats: 2 }];
+      return s.direction === 'both' ? notes.concat(notes.slice(0, -1).reverse()) : notes;
+    }
+    let list =
+      type === 'tour' || s.filter === 'build'
+        ? major[g.pc].slice(0, forms.length)
+        : connectionShapes(s, g)
+            .slice()
+            .sort((a, b) => a.offset - b.offset);
+    if (s.direction === 'down') list.reverse();
+    if (s.direction === 'both') list = list.concat(list.slice(0, -1).reverse());
+    return list.flatMap((v) => {
+      // Keep both shapes in the comparison. Touring the whole neck moves the active shape instead.
+      const chord = type === 'tour' || ['build', 'all'].includes(s.filter) ? v : null;
+      const now = v.form + ' 型';
+      if (s.style === 'split') {
+        return v.notes.map((p, i) => ({ ...p, now, chord: i === 0 ? chord : null }));
+      }
+      return [{ notes: v.notes, beats: 2, chord, now }];
+    });
+  }
   function demoPath(type) {
     const s = current(),
       g = grip(s.form, s.offset);
-    if (tab === 'explore') {
-      if (type === 'tour' && s.lock !== 'shape') {
-        const list = major[g.pc].slice(0, 5);
-        return list.map((chord) => ({ chord, notes: chord.notes, beats: 2 }));
+    if (connecting() || (tab === 'explore' && type === 'tour')) {
+      if (type === 'tour' && !['build', 'all'].includes(s.filter)) s.filter = 'single';
+      return connectionPath(type, s, g);
+    }
+    if (harmony()) {
+      if (type === 'inversions') {
+        s.degrees = [...degrees];
+        return voicings(s).map(({ notes, inversion }) => ({ notes, inversion, beats: 2 }));
       }
+      const notes = harmonyNotes(s).filter((p) => s.degrees.includes(tone(p.m, g.pc).degree));
+      return type === 'chord' && !s.sameString ? [{ notes, beats: 2 }] : notes;
+    }
+    if (tab === 'explore') {
       if (type === 'arp' || type === 'scale')
         return music.octave(g, type === 'arp' ? 'arp' : s.layer === 'major5' ? 'major5' : 'major');
     }
@@ -1044,6 +1466,7 @@ function createCaged({ player, app, redraw, show, mark }) {
     stop(false);
     lastType = type;
     const items = demoPath(type);
+    if (!items.length) return;
     sequence = { items, index: 0 };
     advance();
   }
@@ -1063,10 +1486,15 @@ function createCaged({ player, app, redraw, show, mark }) {
     const { chord, notes } = item;
     const p = notes ? notes[0] : item;
     picked = p;
-    if (chord) {
+    if (item.inversion != null) {
+      current().inversion = item.inversion;
+      current().bassFret = null;
+      drawPanel();
+      show({ start: lessonView().start });
+    } else if (chord) {
       Object.assign(current(), { form: chord.form, offset: chord.offset });
       drawPanel();
-      show({ start: Math.max(0, chord.offset - 1) });
+      show(connecting() && current().filter === 'build' ? lessonView() : { start: Math.max(0, chord.offset - 1) });
     } else if (!view.full && (p.f < view.first || p.f >= view.first + view.span))
       show({ start: Math.max(0, p.f - 1) });
     if (notes) {
@@ -1099,49 +1527,58 @@ function createCaged({ player, app, redraw, show, mark }) {
     menu = false;
     const q = question()?.q;
     render(
-      returning
-        ? explore.previous
-        : { start: q?.start ?? Math.max(0, current().offset - 1), full: false, live: false },
+      returning ? explore.previous : { ...(q ? { start: q.start, full: false } : lessonView()), live: false },
     );
     shell.parentElement.scrollTop = 0;
   }
-  function changeExplore(action, value) {
-    const s = explore,
+  function changeView(action, value) {
+    const s = current(),
       g = grip(s.form, s.offset);
     const list = major[g.pc];
+    if (['root', 'strings', 'inversion', 'invert', 'layer'].includes(action)) s.bassFret = null;
     if (['neighbor', 'root', 'form'].includes(action)) {
       const to =
-        action === 'neighbor'
-          ? list[list.findIndex((v) => v.offset === g.offset) + Number(value)]
-          : closest(
-              action === 'form' ? value : s.form,
-              action === 'root' ? Number(value) : g.pc,
-              action === 'form' ? 0 : s.offset,
-            );
+        connecting() && action === 'root' && ['all', 'build'].includes(s.filter)
+          ? major[Number(value)][0]
+          : action === 'neighbor'
+            ? list[list.findIndex((v) => v.offset === g.offset) + Number(value)]
+            : closest(
+                action === 'form' ? value : s.form,
+                action === 'root' ? Number(value) : g.pc,
+                action === 'form' ? 0 : s.offset,
+              );
       s.offset = to.offset;
       s.form = to.form;
-      if (s.filter === 'all') s.filter = 'single';
-      render({ start: Math.max(0, s.offset - 1), full: false });
+      if (!connecting() && s.filter === 'all') s.filter = 'single';
+      render(lessonView());
       return;
     }
-    s[action] = value;
-    if (action === 'layer' || action === 'filter') s.degree = '';
-    if (action === 'filter' && value === 'all') {
-      render({ full: true });
-      return;
+    if (action === 'component') {
+      if (!s.degrees.includes(value)) s.degrees.push(value);
+      else s.degrees = s.degrees.length === 1 ? [...degrees] : s.degrees.filter((v) => v !== value);
+    } else if (action === 'basis') s.sameString = value === 'string';
+    else if (action === 'invert') s.inversion = (s.inversion + 1) % inversions.length;
+    else if (action === 'inversion') s.inversion = Number(value);
+    else if (action === 'octave') s.bassFret = Number(value);
+    else if (action === 'layer') {
+      Object.assign(s, {
+        layer: value,
+        degree: '',
+        inversion: 0,
+        strings: '321',
+        degrees: [...degrees],
+        sameString: false,
+      });
+      if (harmony()) Object.assign(s, { lock: '', label: 'degree' });
+    } else {
+      s[action] = value;
+      if (action === 'filter') s.degree = '';
     }
-    if (action === 'filter' && value === 'single') {
-      render({ start: Math.max(0, s.offset - 1), full: false });
-      return;
-    }
-    if (action === 'filter' && ['pair', 'shared'].includes(value)) {
-      const other = neighbor(g);
-      const from = Math.min(g.offset, other.offset);
-      const last = Math.max(...g.frets, ...other.frets);
-      render({ start: from, full: last - from >= view.span });
-      return;
-    }
-    render();
+    render(
+      ['filter', 'layer', 'invert', 'inversion', 'strings', 'basis', 'octave'].includes(action)
+        ? lessonView()
+        : {},
+    );
   }
   function principle(a) {
     const l =
@@ -1246,6 +1683,8 @@ function createCaged({ player, app, redraw, show, mark }) {
         setup.type = value;
         setup.pc = '';
         setup.shape = '';
+        setup.strings = '';
+        if (setup.max === '5' && ['triad', 'voice'].includes(value)) setup.max = '12';
         render();
         return;
       case 'start':
@@ -1281,9 +1720,13 @@ function createCaged({ player, app, redraw, show, mark }) {
         a.values = [value];
         drawFoot();
         return;
+      case 'order':
+        a.values = a.values.includes(value) ? a.values.filter((v) => v !== value) : [...a.values, value];
+        drawFoot();
+        return;
       case 'hint':
         a.hint++;
-        render();
+        render(a.q.kind === 'voicing' && a.hint === 2 ? { start: hintStart(a) } : {});
         return;
       case 'submit':
         submit();
@@ -1308,8 +1751,8 @@ function createCaged({ player, app, redraw, show, mark }) {
       render();
       return;
     }
-    if (tab === 'explore') {
-      changeExplore(action, value);
+    if (tab === 'explore' || connecting() || harmony()) {
+      changeView(action, value);
       return;
     }
     switch (action) {
@@ -1387,10 +1830,7 @@ function createCaged({ player, app, redraw, show, mark }) {
       }
       drawMenu();
       drawPanel();
-      show({
-        start: question()?.q.start ?? Math.max(0, current().offset - 1),
-        full: isStudy() && lesson.id === '1.7',
-      });
+      show(question() ? { start: hintStart(question()), full: false } : lessonView());
     },
     leave() {
       active = false;

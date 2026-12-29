@@ -106,11 +106,98 @@ function createCagedCourse({ tuning, names }, music) {
       text: '先认出形状，再看这套指型的根音落在哪里。第 5 品的 E 型以 6 弦 5 品 A 为根音，所以弹出 A 大三和弦。',
       task: '用 E 型在不同位置停下。先读 6 弦的根音，再扫弦核对和弦名称。',
     },
+    {
+      id: '4.1',
+      title: '从一型走到下一型',
+      type: 'next',
+      text: '固定 C 大三和弦，从低品到高品依次是 C、A、G、E、D 型。越过 D 型又回到 C 型，形状相同，整体高了 12 品。',
+      task: '从开放 C 开始，每次向高品走一个把位。先猜下一型，再听它的最低音。试着从 D 型倒走回来。',
+    },
+    {
+      id: '4.2',
+      title: '找两型的共享音',
+      type: 'shared',
+      text: 'C 和弦的 A 型和 G 型都按住 4、3、2 弦的第 5 品，分别弹出 G、C、E。换到别的弦弹出同样的音，手指的位置也会变。',
+      task: '先分开看 A 型和 G 型，再把它们叠在一起。只看共享音时，逐个点响那三个不用移动的位置。',
+    },
+    {
+      id: '4.3',
+      title: '保留共享音换把',
+      type: 'connect',
+      text: '从 C 和弦的 A 型换到 G 型，保留中间三根弦的 5 品。把最低的 C 换到 6 弦 8 品，再补上 5 弦 7 品 E 和 1 弦 8 品 C。',
+      task: '先弹共享的三个音，再听两种完整按法。换到下一对指型时，试着先确定哪些手指能留在原位。',
+    },
+    {
+      id: '4.4',
+      title: '给五个把位排序',
+      type: 'order',
+      text: '形状沿着 C、A、G、E、D 循环，最低把位从哪个字母开始取决于和弦。G 大三和弦从开放 G 起步，往上依次是 E、D、C、A 型。',
+      task: '从最低把位出发，读出五个不同的指型。再换成 G 和弦，找出新的起点，沿相同的循环走一遍。',
+    },
+    {
+      id: '4.5',
+      title: '还原整块指板',
+      type: 'map',
+      text: '把每个完整指型的发声位置合在一起，共享点只标一次。12 品后继续补上能完整弹出的重复指型，超出 20 品的指型整组跳过。',
+      task: '观察全指板。先还原低品的五型，再把它们各升高 12 品，检查哪几组仍能完整放下。',
+    },
+    {
+      id: '4.6',
+      title: '换调后重找五型',
+      type: 'transpose',
+      text: '换根音后，先找到目标和弦最低把位的指型，再沿循环找其余四型。例如 G 和弦的 E 型横按在 3 品，D 型从 5 品开始。',
+      task: '把 C 和弦换成 G 和弦。先用 6 弦上的 G 定位 E 型，再找相邻的 G 型和 D 型。换一个根音重试。',
+    },
+    {
+      id: '5.1',
+      title: '从半音数推导级数',
+      type: 'interval',
+      text: '从根音向上数，0、4、7 个半音分别对应根音 1、大三度 3 和纯五度 5。以 C 为根音就是 C、E、G。跨八度时，每 12 个半音算一轮。',
+      task: '在 5 弦从 3 品 C 出发，分别走到 7 品 E 和 10 品 G。再到 A 型里找这三个音名，核对级数。',
+    },
+    {
+      id: '5.2',
+      title: '在指型里定位音程',
+      type: 'locate',
+      text: '同一个和弦音出现在不同八度，级数不变。C 和弦的 A 型中，4 弦 5 品和 1 弦 3 品都发出 G，都是五音。',
+      task: '先只听 5，再加上 1。切换音名与级数核对这两个 G，换一种指型找出所有五音。',
+    },
+    {
+      id: '5.3',
+      title: '补回大三和弦的三音',
+      type: 'third',
+      text: '只有根音和五音时，听不出大三和弦特有的三音。给 C 和 G 补上比 C 高 4 个半音的 E，就能听到完整的大三和弦。',
+      task: '比较 1、5 与 1、3、5 的声音。再换到 C 型，找出两个八度里的 E，分别弹给自己听。',
+    },
+    {
+      id: '5.4',
+      title: '用三根弦弹出和弦',
+      type: 'triad',
+      text: '从 C 和弦的 A 型抽出 3、2、1 弦，按 5、5、3 品得到 C、E、G。每根弦弹一个不同的和弦音，最高音与最低音相隔不到一个八度，称为密集排列。',
+      task: '先逐弦弹出这三个音，再一起听。换到 4、3、2 弦，观察同样的三个音名在新弦组上怎样排列。',
+    },
+    {
+      id: '5.5',
+      title: '从最低音判断转位',
+      type: 'inversion',
+      text: 'C 和弦的根音始终是 C。最低音是 C 时为原位，是 E 时为第一转位，是 G 时为第二转位。最低音决定转位。',
+      task: '在 3、2、1 弦上，从 5、5、3 品依次走到 9、8、8 和 12、13、12 品。每次先听最粗的一根弦，再听全部。',
+    },
+    {
+      id: '5.6',
+      title: '按指定转位还原指法',
+      type: 'voice',
+      text: '密集排列从低到高依次为原位 1、3、5，第一转位 3、5、1，第二转位 5、1、3。把最低音升高一个八度，就得到下一种排列。',
+      task: '先找 C 和弦第一转位的最低音 E。再向上找最近的 G 和 C。换弦组后也按这个顺序尝试。',
+    },
   ];
 
   const noteTypes = ['name', 'find', 'all', 'octave', 'unison', 'bass'];
   const openTypes = ['identify', 'roots', 'complete', 'restore', 'string'];
   const moveTypes = ['move', 'shift', 'chord', 'anchor'];
+  const linkTypes = ['next', 'shared', 'connect', 'order', 'map', 'transpose'];
+  const triadTypes = ['interval', 'locate', 'third', 'triad', 'inversion', 'voice'];
+  const groups = [noteTypes, openTypes, moveTypes, linkTypes, triadTypes];
   const position = (i, f) => 6 - i + ' 弦' + (f < 0 ? '不弹' : f === 0 ? '空弦' : ' ' + f + ' 品');
   const pitchName = (m) => names[m % 12] + (Math.floor(m / 12) - 1);
   const fretText = (f) => (f < 0 ? '×' : String(f));
@@ -118,6 +205,7 @@ function createCagedCourse({ tuning, names }, music) {
   const toKeys = (points) => points.map(keyOf);
   const show = (points) => points.map(({ i, f }) => position(i, f)).join('、');
   const point = (i, f) => ({ i, f, m: tuning[i] + f });
+  const pointFor = (key) => point(Number(key[0]), Number(key.slice(2)));
   const rootPc = (shape) => names.indexOf(shape);
   const fingering = (shape, offset) => music.grip(shape, offset).frets.map((f, i) => point(i, f));
   const playing = (p) => p.f >= 0;
@@ -378,9 +466,277 @@ function createCagedCourse({ tuning, names }, music) {
     };
   }
 
+  const lastFret = fretCount - 1;
+  const anyRoot = chords.map((_, i) => i);
+  const shapeName = (g) => g.form + ' 型（' + g.offset + '～' + Math.max(...g.frets) + ' 品）';
+  const boardText = (g) => diagram(fingering(g.form, g.offset));
+
+  function linkQuestion(type, { shape, pc, lesson, variant }, pick) {
+    const examples = {
+      4.1: [
+        [0, 'C'],
+        [0, 'D'],
+        [7, 'E'],
+      ],
+      4.2: [
+        [0, 'A'],
+        [0, 'G'],
+        [7, 'D'],
+      ],
+      4.3: [
+        [0, 'G'],
+        [0, 'E'],
+        [7, 'C'],
+      ],
+      4.4: [[0], [7], [2]],
+      4.5: [[0], [7], [9]],
+      4.6: [
+        [7, 'E'],
+        [2, 'A'],
+        [5, 'C'],
+      ],
+    };
+    const sample = examples[lesson]?.[variant];
+    pc = sample?.[0] ?? pc ?? pick(anyRoot);
+    shape = sample?.[1] ?? shape;
+    const cycle = music.major[pc];
+    const chord = chords[pc] + ' 大三和弦';
+    const base = { type, pc, max: lastFret, start: 0 };
+    if (type === 'order' || type === 'map') {
+      const order = cycle.slice(0, forms.length).map((g) => g.form);
+      const sequence = order.join(' → ');
+      if (type === 'order')
+        return {
+          ...base,
+          kind: 'order',
+          choices: forms,
+          answer: order,
+          prompt: chord + '从最低把位开始，按品位由低到高依次选出五型，每型只选一次。',
+          hint: '先找能在最低把位弹出的指型，再按 C → A → G → E → D 循环。',
+          explain: '最低把位是 ' + shapeName(cycle[0]) + '，往高品依次为 ' + sequence + '。',
+        };
+      const answer = [...new Set(cycle.flatMap((g) => toKeys(g.notes)))];
+      return {
+        ...base,
+        kind: 'points',
+        answer,
+        prompt: chord + '，选出 0～' + lastFret + ' 品内所有完整指型的发声位置。算上重复把位，共享点只选一次。',
+        hint: '从 ' + order[0] + ' 型起，共有 ' + cycle.length + ' 个完整把位。每隔 12 品检查一次重复指型。',
+        explain:
+          '从低到高是 ' +
+          cycle.map((g) => g.form + ' 型 ' + g.offset + ' 品起').join('、') +
+          '。去掉共享点的重复计数，共 ' +
+          answer.length +
+          ' 处。',
+      };
+    }
+    if (type === 'transpose') {
+      const g = music.closest(shape ?? pick(forms), pc);
+      const from = pc === 0 ? 'G' : 'C';
+      return {
+        ...base,
+        kind: 'grip',
+        shape: g.form,
+        offset: g.offset,
+        start: windowStart(g.offset, lastFret),
+        given: [],
+        answer: toKeys(fingering(g.form, g.offset)),
+        prompt: '从 ' + from + ' 换到 ' + chord + '，还原最低把位的 ' + g.form + ' 型。每弦选一处，不弹选 ×。',
+        hint:
+          '从开放 ' +
+          g.form +
+          ' 型的最低根音出发，向高品找到第一个 ' +
+          g.name +
+          '。若起点就是目标音，保留开放指法。',
+        explain:
+          '从开放 ' +
+          g.form +
+          ' 型移高 ' +
+          g.offset +
+          ' 品，得到 ' +
+          boardText(g) +
+          '。最低根音在' +
+          position(g.notes[0].i, g.notes[0].f) +
+          '。',
+      };
+    }
+
+    // For connect, shape specifies the destination. Other pairs start on the chosen shape.
+    const pairs = cycle.slice(0, -1).map((g, i) => [g, cycle[i + 1]]);
+    const down = type === 'next' && (sample ? variant === 2 : pick([false, true]));
+    const candidates = pairs.filter(([g, h]) => !shape || (type === 'connect' || down ? h : g).form === shape);
+    const [g, h] = sample ? candidates[0] : pick(candidates);
+    base.start = g.offset;
+    if (type === 'next') {
+      const [from, to] = down ? [h, g] : [g, h];
+      return {
+        ...base,
+        kind: 'choice',
+        shape: from.form,
+        offset: from.offset,
+        given: toKeys(from.notes),
+        choices: forms,
+        answer: [to.form],
+        prompt: chord + '的 ' + shapeName(from) + '，向' + (down ? '低' : '高') + '品走一个把位是什么型？',
+        hint: '按 C → A → G → E → D 循环，向低品时反过来读。',
+        explain: '从低到高，' + shapeName(g) + ' 紧接着 ' + shapeName(h) + '。',
+      };
+    }
+    const shared = music.shared(g, h);
+    const common =
+      '共享位置在' + show(shared) + '，依次发出 ' + shared.map(({ m }) => music.nameOf(m, pc)).join('、') + '。';
+    if (type === 'shared')
+      return {
+        ...base,
+        kind: 'points',
+        shape: g.form,
+        offset: g.offset,
+        given: [...new Set(toKeys([...g.notes, ...h.notes]))],
+        answer: toKeys(shared),
+        prompt: chord + '，找出 ' + shapeName(g) + ' 和 ' + shapeName(h) + ' 全部同弦同品的共享音。',
+        hint: '从 ' + boardText(g) + ' 和 ' + boardText(h) + ' 的同一根弦上找相同品数。两型都不弹的弦不计。',
+        explain: common,
+      };
+    return {
+      ...base,
+      kind: 'grip',
+      shape: h.form,
+      offset: h.offset,
+      given: toKeys(shared),
+      answer: toKeys(fingering(h.form, h.offset)),
+      prompt: chord + '从 ' + shapeName(g) + ' 向高品换到 ' + h.form + ' 型，保留共享音，补全其余弦。不弹选 ×。',
+      hint: '把开放 ' + h.form + ' 型移高 ' + h.offset + ' 品。给定的 ' + shared.length + ' 处保持不动。',
+      explain: common + '换到 ' + shapeName(h) + ' 后，6 到 1 弦为 ' + boardText(h) + '。',
+    };
+  }
+
+  const degrees = ['1', '3', '5'];
+  const intervalLabels = ['1 · 根音', '3 · 三音', '5 · 五音'];
+  const inversionNames = ['原位', '第一转位', '第二转位'];
+  const role = (p, pc) => music.tone(p.m, pc);
+
+  function intervalQuestion(type, { shape, pc, lesson, variant }, pick) {
+    const example = lesson?.startsWith('5.');
+    pc = example ? [0, 0, 7][variant] : (pc ?? pick(anyRoot));
+    shape = example ? ['A', 'C', 'E'][variant] : (shape ?? pick(forms));
+    const g = music.closest(shape, pc);
+    const chord = g.name + ' 和弦的 ' + shapeName(g);
+    const base = { type, pc, shape, offset: g.offset, max: lastFret, start: windowStart(g.offset, lastFret) };
+    if (type === 'interval') {
+      const p = example ? g.notes.find((n) => role(n, pc).degree === ['3', '5', '1'][variant]) : pick(g.notes);
+      const t = role(p, pc);
+      return {
+        ...base,
+        kind: 'choice',
+        given: [p.key],
+        choices: intervalLabels,
+        answer: [intervalLabels[degrees.indexOf(t.degree)]],
+        prompt: chord + '，' + position(p.i, p.f) + ' 相对根音是几级？忽略八度。',
+        hint: '先读出这一点的音名。从根音向上数，0、4、7 个半音依次是 1、3、5。',
+        explain:
+          position(p.i, p.f) +
+          ' 是 ' +
+          t.name +
+          '。从 ' +
+          g.name +
+          ' 向上数，忽略八度后相差 ' +
+          t.step +
+          ' 个半音，对应 ' +
+          t.degree +
+          ' 级。',
+      };
+    }
+    const degree = type === 'third' ? '3' : example ? ['5', '1', '3'][variant] : pick(degrees);
+    const target = g.notes.filter((p) => role(p, pc).degree === degree);
+    const t = role(target[0], pc);
+    const given = type === 'third' ? g.notes.filter((p) => role(p, pc).degree !== '3') : g.notes;
+    return {
+      ...base,
+      kind: 'points',
+      given: toKeys(given),
+      answer: toKeys(target),
+      prompt:
+        chord + (type === 'third' ? '。只选出缺少的所有三音。' : '。在标出的位置中选出所有 ' + degree + ' 级音。'),
+      hint: '从 ' + g.name + ' 向上数 ' + t.step + ' 个半音，找齐指型中的 ' + target.length + ' 处，不限八度。',
+      explain:
+        g.name + ' 的 ' + degree + ' 级是 ' + t.name + '，在' + show(target) + '。完整按法为 ' + boardText(g) + '。',
+    };
+  }
+
+  function describeTriad(pc, notes) {
+    const tones = notes.map((p) => role(p, pc));
+    const inversion = degrees.indexOf(tones[0].degree);
+    return (
+      '按 ' +
+      diagram(notes) +
+      ' 品，依次发出 ' +
+      tones.map((t) => t.name).join('、') +
+      '。最低音是 ' +
+      tones[0].name +
+      '（' +
+      tones[0].degree +
+      ' 级），属于' +
+      inversionNames[inversion] +
+      '。'
+    );
+  }
+
+  function voicingQuestion(type, { pc, strings, lesson, variant, max }, pick) {
+    const example = lesson?.startsWith('5.');
+    pc = example ? [0, 0, 7][variant] : (pc ?? pick(anyRoot));
+    strings = example
+      ? (type === 'triad' ? ['321', '432', '543'] : ['321', '321', '432'])[variant]
+      : (strings ?? pick(['654', '543', '432', '321']));
+    max = type !== 'inversion' && max === 12 ? 12 : lastFret;
+    const triads = music.triads(pc, strings).filter((v) => v.notes.every((p) => p.f <= max));
+    const base = { type, pc, strings, max };
+    const chord = chords[pc] + ' 大三和弦，' + strings.split('').join('、') + ' 弦';
+    const hint = '从低到高，原位是 1、3、5，第一转位是 3、5、1，第二转位是 5、1、3。';
+    if (type === 'inversion') {
+      const v = example ? triads.find((t) => t.inversion === variant) : pick(triads);
+      const bass = v.notes[0];
+      return {
+        ...base,
+        kind: 'choice',
+        inversion: v.inversion,
+        start: windowStart(Math.min(...v.notes.map((p) => p.f)), max),
+        given: toKeys(v.notes),
+        choices: inversionNames,
+        answer: [inversionNames[v.inversion]],
+        prompt: chord + '按 ' + diagram(v.notes) + ' 品。根据最低音判断转位。',
+        hint: '先听' + position(bass.i, bass.f) + ' 的最低音。' + hint,
+        explain: describeTriad(pc, v.notes),
+      };
+    }
+    // Keep all in-range solutions, including octave repetitions of one inversion.
+    const inversion = type === 'voice' ? (example ? [1, 2, 0][variant] : pick(triads).inversion) : undefined;
+    const solutions = triads.filter((v) => inversion == null || v.inversion === inversion);
+    const root = triads.find((v) => v.inversion === 0);
+    // Prefer the ascending classroom example; the lower octave remains valid.
+    const first = solutions.find((v) => root && v.notes[0].m >= root.notes[0].m) ?? solutions[0];
+    return {
+      ...base,
+      kind: 'voicing',
+      start: 0,
+      inversion,
+      solutions: solutions.map((v) => toKeys(v.notes)),
+      answer: toKeys(first.notes),
+      prompt:
+        chord +
+        '，0～' +
+        max +
+        ' 品。每弦选一处，构建' +
+        (inversion == null ? '任一密集排列' : '密集排列的' + inversionNames[inversion]) +
+        '。从粗弦到细弦音高递增，三个音不重复，跨度小于八度。',
+      hint,
+      explain: describeTriad(pc, first.notes),
+    };
+  }
+
   /**
    * @returns {{ type:string, kind:string, prompt:string, hint:string, explain:string, answer:string[],
-   *   start:number, max:number, pc:number, shape?:string, offset?:number, given?:string[], choices?:string[] }}
+   *   start:number, max:number, pc:number, shape?:string, offset?:number, given?:string[], choices?:string[],
+   *   strings?:string, inversion?:number, solutions?:string[][] }}
    */
   function make(type, options = {}) {
     // Keep a seed local to one question so bookmarked mistakes can be reconstructed independently.
@@ -390,13 +746,24 @@ function createCagedCourse({ tuning, names }, music) {
       seed = (Math.imul(seed, 2654435761) + 1013904223) >>> 0;
       return items[Math.floor((seed / 2 ** 32) * items.length)];
     };
-    const settings = { variant: 0, shape: undefined, lesson: undefined, pc: undefined, max: undefined, ...options };
+    const settings = {
+      variant: 0,
+      shape: undefined,
+      lesson: undefined,
+      pc: undefined,
+      max: undefined,
+      strings: undefined,
+      ...options,
+    };
     if (type === 'mixed') {
-      type = pick([...noteTypes, ...openTypes, ...moveTypes]);
+      type = pick((options.legacy ? groups.slice(0, 3) : groups).flat());
     }
     if (noteTypes.includes(type)) return noteQuestion(type, settings, pick);
     if (openTypes.includes(type)) return openQuestion(type, settings, pick);
     if (moveTypes.includes(type)) return moveQuestion(type, settings, pick);
+    if (linkTypes.includes(type)) return linkQuestion(type, settings, pick);
+    if (['interval', 'locate', 'third'].includes(type)) return intervalQuestion(type, settings, pick);
+    if (triadTypes.includes(type)) return voicingQuestion(type, settings, pick);
     throw new RangeError('未知题型 ' + type);
   }
 
@@ -410,16 +777,37 @@ function createCagedCourse({ tuning, names }, music) {
       );
     }
     if (q.kind === 'choice') {
+      if (q.type === 'next') return '留意题目指定的方向，从 ' + q.shape + ' 型只走一个把位。' + q.hint;
+      if (q.type === 'interval') return '再核对从根音到这个音的半音数。' + q.hint;
+      if (q.type === 'inversion')
+        return value + '应以 ' + degrees[inversionNames.indexOf(value)] + ' 级作最低音。' + q.hint;
       if (q.type === 'identify') return value + ' 型的按法与题图不同。' + q.hint;
       const labels = q.type === 'chord' ? chords : names;
       const delta = (labels.indexOf(q.answer[0]) - labels.indexOf(value) + 12) % 12;
       return '从 ' + value + ' 再' + (delta <= 6 ? '升高 ' + delta : '降低 ' + (12 - delta)) + ' 个半音试试。';
     }
-    const i = Number(value[0]);
-    const f = Number(value.slice(2));
+    const { i, f, m } = pointFor(value);
     const note = position(i, f);
-    const m = tuning[i] + f;
-    const actual = f < 0 ? note + '。' : note + ' 是 ' + pitchName(m) + '。';
+    const pitchLabel =
+      linkTypes.includes(q.type) || triadTypes.includes(q.type) ? pitch(music.nameOf(m, q.pc), m) : pitchName(m);
+    const actual = f < 0 ? note + '。' : note + ' 是 ' + pitchLabel + '。';
+    if (q.type === 'shared') return actual + '只有两种指型都弹响的同弦同品位置才算共享。';
+    if (q.type === 'map') return actual + '这里不属于范围内的任何完整指型。';
+    if (q.type === 'third' || q.type === 'locate') {
+      const t = music.tone(m, q.pc);
+      const target = role(pointFor(q.answer[0]), q.pc);
+      if (t?.degree === target.degree) return actual + '级数正确，但不在指定把位的按法中。';
+      return actual + '要在该指型中找 ' + target.degree + ' 级音 ' + target.name + '。';
+    }
+    if (q.kind === 'voicing') {
+      if (!q.strings.includes(String(6 - i))) return '请只在 ' + q.strings.split('').join('、') + ' 弦上作答。';
+      if (f < 0 || f > q.max) return '每根指定的弦都要在 0～' + q.max + ' 品内发声。';
+      const t = music.tone(m, q.pc);
+      if (!degrees.includes(t?.degree)) return actual + '请选 ' + chords[q.pc] + ' 大三和弦的 1、3、5 级。';
+      if (q.inversion != null && i === 6 - Number(q.strings[0]) && t.degree !== degrees[q.inversion])
+        return actual + '这一转位需要 ' + degrees[q.inversion] + ' 级作最低音。';
+      return actual + '这是和弦音。请检查转位和弦组，每音只弹一次，三个音从低到高须在一个八度内。';
+    }
     if (q.kind === 'grip') {
       const expected = Number(q.answer[i].slice(2));
       if (expected === -1) return actual + '这根弦要跳过，选 ×。';
@@ -439,20 +827,38 @@ function createCagedCourse({ tuning, names }, music) {
   }
 
   function grade(q, selected) {
-    const values = [...new Set(selected)];
-    const right = values.filter((v) => q.answer.includes(v));
-    const wrong = values.filter((v) => !q.answer.includes(v));
-    const missing = q.answer.filter((v) => !values.includes(v));
+    const ordered = q.kind === 'order';
+    const values = ordered ? selected : [...new Set(selected)];
+    let answer = q.answer;
+    if (q.kind === 'voicing') {
+      // A partial answer should keep the closest legal voicing, even if it
+      // belongs to another inversion or another octave than the example.
+      const matches = (keys) => keys.filter((k) => values.includes(k)).length;
+      for (const keys of q.solutions) if (matches(keys) > matches(answer)) answer = keys;
+    }
+    const isRight = (v, i) => (ordered ? answer[i] === v : answer.includes(v));
+    const right = values.filter(isRight);
+    const wrong = values.filter((v, i) => !isRight(v, i));
+    const missing = answer.filter((v, i) => (ordered ? values[i] !== v : !values.includes(v)));
     const ok = !wrong.length && !missing.length;
     let message;
     if (ok) message = '答对了。';
+    else if (ordered)
+      message = wrong.length
+        ? '从第 ' + (values.findIndex((v, i) => !isRight(v, i)) + 1) + ' 个指型开始检查顺序。'
+        : '还差 ' + missing.length + ' 个指型，继续向高品走。';
     else if (wrong.length) message = describeError(q, wrong[0]);
     else if (q.kind === 'grip') message = '还有 ' + missing.length + ' 根弦未选。空弦选 0，不弹选 ×。';
-    else if (q.kind === 'points')
+    else if (q.kind === 'points' || q.kind === 'voicing')
       message = '还差 ' + missing.length + ' 处。再找找第 ' + (6 - Number(missing[0][0])) + ' 弦。';
     else message = q.kind === 'move' ? '请先移动指型。' : '请选择一个答案。';
-    return { ok, right, wrong, missing, message };
+    let explain = q.explain;
+    if (q.kind === 'voicing') {
+      explain = describeTriad(q.pc, answer.map(pointFor));
+      if (!ok && q.solutions.length > 1) explain += '这个范围内共有 ' + q.solutions.length + ' 种合法按法。';
+    }
+    return { ok, right, wrong, missing, message, explain };
   }
 
-  return { lessons, make, grade, groups: [noteTypes, openTypes, moveTypes] };
+  return { lessons, make, grade, groups };
 }
