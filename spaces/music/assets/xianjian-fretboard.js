@@ -56,8 +56,8 @@ function ascendingOctave(positions, tones) {
 const fretCount = 21; // Open strings (0) through fret 20.
 const compactTicks = [0, 3, 5, 7, 9, 12, 15, 17, 20];
 
-function fretRange(width, start, full) {
-  const span = full ? fretCount : width >= 560 ? 8 : 6;
+function fretRange(width, start, full, minSpan = 0) {
+  const span = full ? fretCount : Math.max(minSpan, width >= 560 ? 8 : 6);
   const first = Math.max(0, Math.min(start, fretCount - span));
   return { first, span };
 }
@@ -255,11 +255,13 @@ function createFretboard(player) {
     const description = pin?.label || (f >= 0 && pin?.text);
     cell.setAttribute('aria-label', label + (description ? '，' + description : ''));
     cell.dataset.key = key;
+    if (f >= 0 && (f < lesson.min || f > lesson.max)) cell.classList.add('xjc-outside');
     if (!f) cell.dataset.open = '';
     // Enter each string once with Tab, then traverse its frets with arrows.
     if (f > first) cell.tabIndex = -1;
     if (pin) {
       const dot = field('span', 'xj-pin ' + pin.css, f < 0 ? '×' : pin.text);
+      if (pin.step != null) dot.dataset.step = pin.step;
       // At 21 columns on a phone, place the octave below the note instead of
       // clipping the accidental or reducing the whole fretboard to unlabelled dots.
       if (isFull() && !state.live && width <= 495 && /^[A-G][♯♭]?\d$/.test(pin.text)) {
@@ -704,7 +706,7 @@ function createFretboard(player) {
   function draw() {
     width = app.clientWidth;
     const start = isCaged() ? cagedView.start : isScale() ? state.start : 0;
-    ({ first, span } = fretRange(width, start, isFull()));
+    ({ first, span } = fretRange(width, start, isFull(), isCaged() ? caged.minSpan() : 0));
     if (isScale() && !isFull()) state.start = first;
     if (isCaged()) {
       if (!isFull()) cagedView.start = first;

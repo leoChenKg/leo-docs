@@ -190,6 +190,97 @@ function createCagedCourse({ tuning, names }, music) {
       text: '密集排列从低到高依次为原位 1、3、5，第一转位 3、5、1，第二转位 5、1、3。把最低音升高一个八度，就得到下一种排列。',
       task: '先找 C 和弦第一转位的最低音 E。再向上找最近的 G 和 C。换弦组后也按这个顺序尝试。',
     },
+    {
+      id: '6.1',
+      title: '从按法展开和弦内音',
+      type: 'chordTones',
+      text: 'C 和弦的 A 型每根弦最多按一处。弹旋律时，同一根弦能先后弹几个音。展开 2～5 品里的 C、E、G，看看原按法还漏掉了哪些位置。',
+      task: '先扫一遍 A 型，再弹 4 弦 2 品 E 和 6 弦 3 品 G。回到原按法，哪些弦上原来没有选这两个位置？',
+    },
+    {
+      id: '6.2',
+      title: '跟着亮点弹一个八度',
+      type: 'follow',
+      text: '从 5 弦 3 品 C3 出发，向上依次弹 E3、G3、C4。E 和 G 都在 4 弦上。按音高走琶音时，手指有时要留在同一根弦上换品。',
+      task: '先逐弦分解 A 型，再听一个八度的琶音，比较两次的第二个音。跟着顺序号慢弹一次。',
+    },
+    {
+      id: '6.3',
+      title: '按级数走琶音',
+      type: 'degrees',
+      text: '大三和弦上行一个八度依次是 1、3、5、高八度的 1。相邻两音分别相隔 4、3、5 个半音。换根音后，距离保持不变。',
+      task: '切到级数。先说出下一个音离当前音有几个半音，再点响。最后从 C4 回到 C3，听两个 1 的区别。',
+    },
+    {
+      id: '6.4',
+      title: '记住顺序再复弹',
+      type: 'memory',
+      text: '同一组和弦音可以反复出现。试着记住起音，听后面的音是升高、降低还是停留在原处。回到先前的音时也要再弹一次。',
+      task: '先用上行琶音熟悉位置。进入跟练后点「听记忆示范」，留意哪些音重复了，等亮点消失再照原顺序复弹。',
+    },
+    {
+      id: '6.5',
+      title: '从高八度往下走',
+      type: 'descend',
+      text: '从 3 弦 5 品 C4 向下，依次是 G3、E3、C3。先下降 5 个半音到五音，再降 3 个到三音，最后降 4 个回根音。',
+      task: '先听上行，再听下行。唱出 1、5、3、1，每弹一个音都比前一个低，最后在 5 弦 3 品停下。',
+    },
+    {
+      id: '6.6',
+      title: '跨把位连接琶音',
+      type: 'arpBridge',
+      text: 'C 和弦的 A 型与 G 型在 5 品共享 G、C、E。换把时先找一个共享位置，再把后面的和弦音移到高品区域。',
+      task: '在 A 型和 G 型之间听全音域上行。观察从哪个音开始，手指越过了 5 品。放慢速度，跟着这次换把弹。',
+    },
+    {
+      id: '7.1',
+      title: '给和弦音补上五声音阶',
+      type: 'addPenta',
+      text: 'C 大三和弦的 C、E、G 加入 D、A，得到 C 大调五声音阶。换成 A 小调，从 A、C、E 出发，加入 D、G。两组的音相同，主音不同。',
+      task: '从根音逐层展开到五声音阶。先弹和弦内音，再只找新增的两个音名，最后一起听。',
+    },
+    {
+      id: '7.2',
+      title: '从五声补到自然音阶',
+      type: 'addScale',
+      text: 'C 大调五声音阶加上 F、B，得到 C 自然大调。A 小调五声音阶加上 B、F，得到 A 自然小调。F、B 是 C 的 4、7 级，也是 A 的 ♭6、2 级。',
+      task: '比较五声音阶和自然音阶，找出新增的两个音。听 E 到 F、B 到 C，这两步都是一个半音。',
+    },
+    {
+      id: '7.3',
+      title: '从音阶里找和弦音',
+      type: 'extract',
+      text: '在自然音阶里从主音起每隔一个音取一次。C 大调得到 C、E、G，级数是 1、3、5。A 小调得到 A、C、E，级数是 1、♭3、5。',
+      task: '先听完整音阶，再只听和弦内音。切换关系大小调，观察同一块指板上的哪些位置换了作用。',
+    },
+    {
+      id: '7.4',
+      title: '定位指定音级',
+      type: 'scaleDegree',
+      text: '级数从当前主音算起。把主音从 C 换成 A，原来唱 1 的 C 成了 ♭3。带降号的级数表示它比同主音大调中的对应级数低半音。',
+      task: '切到级数，在各根弦上找出全部 3 级。换成 A 小调，再找全部 ♭3，切回音名核对。',
+    },
+    {
+      id: '7.5',
+      title: '连贯弹完一个八度',
+      type: 'scaleRun',
+      text: '从主音开始，按音高依次走过七个音级，在高八度主音结束。自然大调的半音在 3 到 4、7 到 1。自然小调的半音在 2 到 ♭3、5 到 ♭6。',
+      task: '先看所有可用音，再只跟随推荐路径。从 C3 弹到 C4，逐个唱出音名，留意哪两步只走一品。',
+    },
+    {
+      id: '7.6',
+      title: '在关系大小调之间切换',
+      type: 'relative',
+      text: '从大调主音降 3 个半音，得到关系小调主音。从小调主音升 3 个半音，就回到关系大调。指板上的自然音阶位置相同，作为起点和终点的音改变了。',
+      task: '固定把位，先从 C 弹到高八度 C，再从 A 弹到高八度 A。听两次收尾的区别，再看根音和级数怎样变化。',
+    },
+    {
+      id: '7.7',
+      title: '跨相邻把位走音阶',
+      type: 'scaleBridge',
+      text: '跨把位时，同一个音高可能在两根弦上都能弹。先选一个能顺手换把的落点，接着按音阶顺序向上走，避免把同一音高算成两步。',
+      task: '把 A 型和 G 型的范围连起来，听全音域上行。先只练越过 5 品的前后几个音，再连起来弹。',
+    },
   ];
 
   const noteTypes = ['name', 'find', 'all', 'octave', 'unison', 'bass'];
@@ -197,7 +288,9 @@ function createCagedCourse({ tuning, names }, music) {
   const moveTypes = ['move', 'shift', 'chord', 'anchor'];
   const linkTypes = ['next', 'shared', 'connect', 'order', 'map', 'transpose'];
   const triadTypes = ['interval', 'locate', 'third', 'triad', 'inversion', 'voice'];
-  const groups = [noteTypes, openTypes, moveTypes, linkTypes, triadTypes];
+  const arpTypes = ['chordTones', 'follow', 'degrees', 'memory', 'descend', 'arpBridge'];
+  const scaleTypes = ['addPenta', 'addScale', 'extract', 'scaleDegree', 'scaleRun', 'relative', 'scaleBridge'];
+  const groups = [noteTypes, openTypes, moveTypes, linkTypes, triadTypes, arpTypes, scaleTypes];
   const position = (i, f) => 6 - i + ' 弦' + (f < 0 ? '不弹' : f === 0 ? '空弦' : ' ' + f + ' 品');
   const pitchName = (m) => names[m % 12] + (Math.floor(m / 12) - 1);
   const fretText = (f) => (f < 0 ? '×' : String(f));
@@ -733,10 +826,144 @@ function createCagedCourse({ tuning, names }, music) {
     };
   }
 
+  const scaleTone = (r, p) => r.tones.find((t) => t.pc === p.m % 12);
+  const sounding = (p, pc) => pitch(music.nameOf(p.m, pc), p.m);
+  const keyLabel = (r) => r.tones[0].name + (r.minor ? ' 自然小调' : ' 自然大调');
+
+  function layerQuestion(base, r, area, degree) {
+    const { type } = base;
+    const third = r.minor ? '♭3' : '3';
+    const details = {
+      chordTones: [[], r.arp, '选出全部和弦内音。原按法之外的位置也要选。'],
+      addPenta: [r.arp, r.penta, '保留给定的和弦音，只选补成五声音阶所需的新增位置。'],
+      addScale: [r.penta, r.scale, '保留给定的五声音阶，只选补成自然音阶所需的新增位置。'],
+      extract: [r.scale, r.arp, '在给定的音阶位置中找出所有主和弦音。'],
+      scaleDegree: [
+        r.scale,
+        r.scale.filter((p) => scaleTone(r, p).degree === degree),
+        '在音阶里找齐所有 ' + degree + ' 级。',
+      ],
+    };
+    const [given, layer, task] = details[type];
+    const target = type === 'addPenta' || type === 'addScale' ? layer.filter((p) => !given.includes(p)) : layer;
+    const tones = r.tones.filter((t) => target.some((p) => p.m % 12 === t.pc));
+    const roles = tones.map((t) => t.degree + ' 级 ' + t.name).join('、');
+    const hint =
+      type === 'chordTones' || type === 'extract'
+        ? '找 1、' + third + '、5 级，同一根弦可能有多处。'
+        : '从主音向上数 ' + tones.map((t) => t.step).join('、') + ' 个半音，再换弦找同名音。';
+    return {
+      ...base,
+      kind: 'points',
+      given: toKeys(given),
+      answer: toKeys(target),
+      prompt: area + task + '不限八度。',
+      hint: hint + '共 ' + target.length + ' 处。',
+      explain: roles + '，共 ' + target.length + ' 处。' + show(target) + '。',
+    };
+  }
+
+  // Cross the overlap, including at least one position unique to each side.
+  function bridgePath(r, layer) {
+    const notes = music.path(r, layer, 'range');
+    const left = notes.findIndex((p) => p.f < r.right.min);
+    const right = notes.findIndex((p, i) => i > left && p.f > r.left.max);
+    const from = notes.slice(0, right).findLastIndex((p) => p.f < r.right.min);
+    return notes.slice(Math.max(0, from - 1), right + 2);
+  }
+
+  function pathQuestion(base, r, area, pattern) {
+    const { type, layer, cross, pc } = base;
+    let notes = cross ? bridgePath(r, layer) : music.path(r, layer);
+    if (type === 'descend') notes.reverse();
+    if (type === 'memory') notes = pattern.map((index) => notes[index]);
+    const exact = cross || type === 'follow' || type === 'memory';
+    const first = notes[0];
+    const start = position(first.i, first.f) + ' ' + sounding(first, pc);
+    const sequence = notes.map((p) => scaleTone(r, p).degree).join(' → ');
+    const strings = notes.map((p) => 6 - p.i).join('、');
+    let task;
+    if (type === 'memory') task = '听示范，记住亮点消失前的顺序。重复音也要弹。';
+    else if (type === 'follow') task = '跟随示范上行一个八度。';
+    else if (cross) task = '跨把位上行，按 ' + strings + ' 弦的顺序弹' + (layer === 'arp' ? '琶音。' : '音阶。');
+    else if (type === 'scaleRun') task = '依次弹出自然音阶，上行一个八度。';
+    else task = '按 ' + sequence + (type === 'descend' ? ' 下行' : ' 上行') + '一个八度。';
+    return {
+      ...base,
+      kind: 'path',
+      exact,
+      answer: toKeys(notes),
+      prompt:
+        area +
+        '从 ' +
+        start +
+        ' 起，共 ' +
+        notes.length +
+        ' 音。' +
+        task +
+        (exact ? '弦和品须与示范一致。' : '范围内同音高可换弦，八度须相同。'),
+      hint: type === 'memory' ? '先记住方向，再留意哪个音回来了。可以重听示范。' : '音级顺序为 ' + sequence + '。',
+      explain:
+        notes.map((p) => sounding(p, pc)).join(' → ') +
+        '。' +
+        (exact ? '演奏位置为 ' : '一种按法是 ') +
+        show(notes) +
+        '。',
+    };
+  }
+
+  function melodyQuestion(type, { pc, shape, lesson, variant, minor }, pick) {
+    const scale = scaleTypes.includes(type);
+    const example = lesson?.startsWith('6.') || lesson?.startsWith('7.');
+    const cross = type === 'arpBridge' || type === 'scaleBridge';
+    if (example) {
+      pc = [0, 0, 7][variant];
+      // Relative keys share the pentatonic and natural scale positions.
+      // Change position when switching keys alone would repeat the exercise.
+      const shift = type === 'addScale' || type === 'scaleBridge';
+      shape = (scale ? ['A', shift ? 'E' : 'A', 'E'] : ['A', 'E', 'G'])[variant];
+      minor = variant === 1;
+    }
+    pc ??= pick(anyRoot);
+    shape ??= pick(forms);
+    minor = scale && (minor ?? pick([false, true]));
+    const g = music.closest(shape, pc);
+    const r = music.region(g, minor, cross);
+    const { min, max } = r;
+    const layer = !scale ? 'arp' : type === 'addPenta' ? 'penta' : 'scale';
+    const base = { type, pc, shape, offset: g.offset, minor, layer, cross, min, max, start: Math.max(0, min - 1) };
+    const area = (scale ? keyLabel(r) : g.name + ' 大三和弦') + '，' + min + '～' + max + ' 品。';
+    if (type === 'relative') {
+      const target = minor ? chords[pc] : music.relativeMinors[(pc + 9) % 12];
+      const hint = '从当前主音' + (minor ? '升高' : '降低') + ' 3 个半音。';
+      return {
+        ...base,
+        kind: 'choice',
+        choices: minor ? chords : music.relativeMinors,
+        given: toKeys(r.scale),
+        answer: [target],
+        prompt: area + '保持音阶位置不变。关系' + (minor ? '大调' : '小调') + '的主音是什么？',
+        hint,
+        explain: hint + '从 ' + r.tones[0].name + ' 到 ' + target + '，两调共用相同的七个音，主音和各音级改变。',
+      };
+    }
+    if (['chordTones', 'addPenta', 'addScale', 'extract', 'scaleDegree'].includes(type)) {
+      const degree = example ? r.tones[variant === 2 ? 6 : 2].degree : pick(r.tones).degree;
+      return layerQuestion(base, r, area, degree);
+    }
+    const patterns = [
+      [0, 1, 2, 1],
+      [0, 2, 1, 1, 3],
+      [0, 1, 0, 2, 3, 2],
+    ];
+    return pathQuestion(base, r, area, example ? patterns[variant] : pick(patterns));
+  }
+
   /**
    * @returns {{ type:string, kind:string, prompt:string, hint:string, explain:string, answer:string[],
    *   start:number, max:number, pc:number, shape?:string, offset?:number, given?:string[], choices?:string[],
-   *   strings?:string, inversion?:number, solutions?:string[][] }}
+   *   strings?:string, inversion?:number, solutions?:string[][], minor?:boolean, layer?:string, cross?:boolean,
+   *   min?:number, exact?:boolean }}
    */
   function make(type, options = {}) {
     // Keep a seed local to one question so bookmarked mistakes can be reconstructed independently.
@@ -753,10 +980,12 @@ function createCagedCourse({ tuning, names }, music) {
       pc: undefined,
       max: undefined,
       strings: undefined,
+      minor: undefined,
       ...options,
     };
     if (type === 'mixed') {
-      type = pick((options.legacy ? groups.slice(0, 3) : groups).flat());
+      const stages = options.legacy === true ? 3 : options.legacy === 2 ? 5 : groups.length;
+      type = pick(groups.slice(0, stages).flat());
     }
     if (noteTypes.includes(type)) return noteQuestion(type, settings, pick);
     if (openTypes.includes(type)) return openQuestion(type, settings, pick);
@@ -764,6 +993,7 @@ function createCagedCourse({ tuning, names }, music) {
     if (linkTypes.includes(type)) return linkQuestion(type, settings, pick);
     if (['interval', 'locate', 'third'].includes(type)) return intervalQuestion(type, settings, pick);
     if (triadTypes.includes(type)) return voicingQuestion(type, settings, pick);
+    if (arpTypes.includes(type) || scaleTypes.includes(type)) return melodyQuestion(type, settings, pick);
     throw new RangeError('未知题型 ' + type);
   }
 
@@ -777,6 +1007,7 @@ function createCagedCourse({ tuning, names }, music) {
       );
     }
     if (q.kind === 'choice') {
+      if (q.type === 'relative') return '从当前主音重新计算，保持指板上的七个音名不变。' + q.hint;
       if (q.type === 'next') return '留意题目指定的方向，从 ' + q.shape + ' 型只走一个把位。' + q.hint;
       if (q.type === 'interval') return '再核对从根音到这个音的半音数。' + q.hint;
       if (q.type === 'inversion')
@@ -788,6 +1019,13 @@ function createCagedCourse({ tuning, names }, music) {
     }
     const { i, f, m } = pointFor(value);
     const note = position(i, f);
+    if (q.min != null) {
+      if (f < q.min || f > q.max) return '请在 ' + q.min + '～' + q.max + ' 品内找音。';
+      const actual = note + ' 是 ' + sounding({ m }, q.pc) + '。';
+      if (['addPenta', 'addScale'].includes(q.type) && q.given.includes(value))
+        return actual + '这里已经给出，只选新增的位置。';
+      return actual + q.hint;
+    }
     const pitchLabel =
       linkTypes.includes(q.type) || triadTypes.includes(q.type) ? pitch(music.nameOf(m, q.pc), m) : pitchName(m);
     const actual = f < 0 ? note + '。' : note + ' 是 ' + pitchLabel + '。';
@@ -826,7 +1064,42 @@ function createCagedCourse({ tuning, names }, music) {
     return actual + '要找的是 ' + names[q.pc] + '。';
   }
 
+  // Each attack is a separate step, including consecutive visits to the same fret.
+  function gradePath(q, values) {
+    const matches = values.map((key, index) => {
+      const target = q.answer[index];
+      if (!target) return false;
+      if (q.exact) return key === target;
+      const p = pointFor(key);
+      return p.i >= 0 && p.i < tuning.length && p.f >= q.min && p.f <= q.max && p.m === pointFor(target).m;
+    });
+    const right = values.filter((_, i) => matches[i]);
+    const wrong = values.filter((_, i) => !matches[i]);
+    const missing = q.answer.filter((_, i) => !matches[i]);
+    const ok = !wrong.length && !missing.length;
+    const index = matches.indexOf(false);
+    let message;
+    if (ok) message = '音高和顺序都正确。';
+    else if (index === -1) message = '还差 ' + missing.length + ' 个音，接着弹第 ' + (values.length + 1) + ' 个音。';
+    else if (index >= q.answer.length) message = '已经弹完，请撤回多出的音。';
+    else {
+      const p = pointFor(values[index]);
+      const target = pointFor(q.answer[index]);
+      const delta = p.m - target.m;
+      message = '第 ' + (index + 1) + ' 音是 ' + sounding(p, q.pc) + '。';
+      if (p.f < q.min || p.f > q.max) message += '超出本题的品位范围。';
+      else if (!delta) message += '音高相同，这次请弹' + position(target.i, target.f) + '。';
+      else
+        message +=
+          '比目标音' +
+          (delta > 0 ? '高' : '低') +
+          (Math.abs(delta) === 12 ? '一个八度。' : ' ' + Math.abs(delta) + ' 个半音。');
+    }
+    return { ok, matches, right, wrong, missing, message, explain: q.explain };
+  }
+
   function grade(q, selected) {
+    if (q.kind === 'path') return gradePath(q, selected);
     const ordered = q.kind === 'order';
     const values = ordered ? selected : [...new Set(selected)];
     let answer = q.answer;

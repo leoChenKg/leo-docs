@@ -25,11 +25,11 @@ const positions = (max) => tuning.flatMap((_, i) => Array.from({ length: max + 1
 
 function checkQuestion(q) {
   assert.ok(q.answer.length > 0);
-  assert.equal(new Set(q.answer).size, q.answer.length);
+  if (q.kind !== 'path') assert.equal(new Set(q.answer).size, q.answer.length);
   assert.ok(grade(q, q.answer).ok);
-  assert.equal(grade(q, [...q.answer].reverse()).ok, q.kind !== 'order');
+  assert.equal(grade(q, [...q.answer].reverse()).ok, !['order', 'path'].includes(q.kind));
   assert.equal(grade(q, []).ok, false);
-  if (q.max === 5) assert.equal(q.start, 0);
+  if (q.max === 5 && !q.min) assert.equal(q.start, 0);
   for (const text of [q.prompt, q.hint, q.explain]) {
     assert.ok(text);
     assert.doesNotMatch(text, /undefined|NaN/);
@@ -55,6 +55,7 @@ function checkQuestion(q) {
   }
   keys.forEach((key) => {
     assert.match(key, /^[0-5]-(-1|\d+)$/);
+    if (q.min != null) assert.ok(Number(key.slice(2)) >= q.min);
     assert.ok(Number(key.slice(2)) <= q.max);
   });
   if (groups[3].includes(q.type) || groups[4].includes(q.type)) {
@@ -66,14 +67,17 @@ function checkQuestion(q) {
   }
 }
 
-test('All five stages have a guided task, an independent task and a different transfer task for each lesson', () => {
-  assert.equal(lessons.length, 29);
+test('All seven stages have a guided task, an independent task and a different transfer task for each lesson', () => {
+  assert.equal(lessons.length, 42);
   assert.equal(new Set(lessons.map((item) => item.id)).size, lessons.length);
   for (const lesson of lessons) {
     assert.ok(lesson.title && lesson.text && lesson.task);
     const questions = [0, 1, 2].map((variant) => make(lesson.type, { lesson: lesson.id, variant, seed: 5 }));
     questions.forEach(checkQuestion);
     assert.equal(new Set(questions.map((q) => q.prompt)).size, 3, lesson.id);
+    if (groups.slice(5).some((types) => types.includes(lesson.type))) {
+      assert.equal(new Set(questions.map((q) => q.answer.join(','))).size, 3, lesson.id);
+    }
   }
   assert.equal(make('roots', { lesson: '2.1', variant: 1 }).type, 'complete');
   const transfer = make('roots', { lesson: '2.1', variant: 2 });
@@ -177,22 +181,28 @@ test('Every root and form has a unique nut position within 0–11, and transposi
   }
 });
 
-test('Saved recipes reproduce mixed questions for all five stages and for the original three stages', () => {
+test('Mixed practice retains seeded questions for existing three- and five-stage records', () => {
   const types = new Set();
   const legacy = new Set();
-  for (let seed = 0; seed < 96; seed++) {
+  const second = new Set();
+  for (let seed = 0; seed < 160; seed++) {
     const recipe = { seed, max: [5, 12, 20][seed % 3] };
     const q = make('mixed', recipe);
     checkQuestion(q);
     types.add(q.type);
     legacy.add(make('mixed', { ...recipe, legacy: true }).type);
+    second.add(make('mixed', { ...recipe, legacy: 2 }).type);
     assert.equal(JSON.stringify(q), JSON.stringify(make('mixed', recipe)));
     assert.ok(grade(JSON.parse(JSON.stringify(q)), q.answer).ok);
   }
-  assert.equal(types.size, 27);
+  assert.equal(types.size, 40);
   assert.deepEqual(types, new Set(groups.flat()));
   assert.equal(legacy.size, 15);
   assert.deepEqual(legacy, new Set(groups.slice(0, 3).flat()));
+  assert.equal(second.size, 27);
+  assert.deepEqual(second, new Set(groups.slice(0, 5).flat()));
+  assert.deepEqual([...make('mixed', { legacy: true, seed: 0 }).answer], ['3-10', '4-6', '5-1']);
+  assert.deepEqual([...make('mixed', { legacy: 2, seed: 9 }).answer], ['3 · 三音']);
 });
 
 test('Full-neck exploration keeps the cycle, shared notes, chord tones and octave paths for every root', () => {
@@ -414,4 +424,200 @@ test('An alternate C voicing gets its own bass, inversion and fingering explanat
   assert.equal(grade(second, ['3-5', '4-5', '5-3']).ok, false);
   assert.equal(grade(q, ['3-0', '4-5', '5-8']).ok, false); // G3, E4, C5 span more than an octave.
   assert.match(grade(q, ['2-5', '4-5', '5-8']).message, /只在/);
+});
+
+test('The A shape of C expands to a full arpeggio and the same scale positions as A minor', () => {
+  const anchor = music.grip('A', 3);
+  const c = music.region(anchor);
+  const am = music.region(anchor, true);
+  assert.deepEqual([c.min, c.max], [2, 5]);
+  assert.deepEqual(
+    Array.from(c.arp, (p) => p.key),
+    ['0-3', '1-3', '2-2', '2-5', '3-5', '4-5', '5-3'],
+  );
+  assert.deepEqual(
+    Array.from(music.path(c), (p) => p.key),
+    ['1-3', '2-2', '2-5', '3-5'],
+  );
+  assert.deepEqual(
+    Array.from(music.path(c), (p) => p.m),
+    [48, 52, 55, 60],
+  );
+  assert.deepEqual(
+    Array.from(music.path(am), (p) => p.m),
+    [45, 48, 52, 57],
+  );
+  assert.deepEqual(
+    Array.from(c.tones, (t) => t.name),
+    [...'CDEFGAB'],
+  );
+  assert.deepEqual(
+    Array.from(am.tones, (t) => t.name),
+    [...'ABCDEFG'],
+  );
+  for (const [r, chord, added, rest] of [
+    [c, 'CEG', 'DA', 'FB'],
+    [am, 'ACE', 'DG', 'BF'],
+  ]) {
+    const notes = (layer) => new Set(layer.map((p) => music.nameOf(p.m, 0)));
+    assert.deepEqual(notes(r.arp), new Set(chord));
+    assert.deepEqual(notes(r.penta.filter((p) => !r.arp.includes(p))), new Set(added));
+    assert.deepEqual(notes(r.scale.filter((p) => !r.penta.includes(p))), new Set(rest));
+  }
+});
+
+test('Each relative minor keeps the note spellings of its parent key in both directions', () => {
+  const relatives = 'A B♭ B C C♯ D D♯ E F F♯ G G♯'.split(' ');
+  for (const [pc, name] of relatives.entries()) {
+    const anchor = music.closest('A', pc);
+    const major = music.region(anchor);
+    const minor = music.region(anchor, true);
+    assert.equal(music.relativeMinors[minor.pc], name);
+    assert.equal(minor.tones[0].name, name);
+    assert.deepEqual(
+      Array.from(minor.tones, (t) => t.name),
+      [...major.tones.slice(5), ...major.tones.slice(0, 5)].map((t) => t.name),
+    );
+    const toMinor = make('relative', { pc, minor: false });
+    const toMajor = make('relative', { pc, minor: true });
+    assert.equal(toMinor.answer[0], name);
+    assert.equal(toMajor.answer[0], anchor.name);
+    assert.ok(toMajor.prompt.startsWith(name + ' 自然小调'));
+  }
+});
+
+test('Every position including octave repeats and fretboard edges supports both keys, every layer and both spans', () => {
+  const patterns = [
+    { arp: [0, 4, 7], penta: [0, 2, 4, 7, 9], scale: [0, 2, 4, 5, 7, 9, 11] },
+    { arp: [0, 3, 7], penta: [0, 3, 5, 7, 10], scale: [0, 2, 3, 5, 7, 8, 10] },
+  ];
+  for (const [pc, cycle] of music.major.entries()) {
+    for (const [index, g] of cycle.entries()) {
+      for (const cross of [false, true]) {
+        const major = music.region(g, false, cross);
+        const minor = music.region(g, true, cross);
+        assert.equal(major.neighbor, cross ? (cycle[index + 1] ?? cycle[index - 1]) : null);
+        assert.deepEqual(major.scale, minor.scale);
+        assert.deepEqual(major.penta, minor.penta);
+        assert.deepEqual(major.shape, g.notes);
+        assert.notEqual(music.path(major, 'scale')[0].m, music.path(minor, 'scale')[0].m);
+        for (const r of [major, minor]) {
+          assert.equal(r.pc, (pc + (r.minor ? 9 : 0)) % 12);
+          assert.ok(r.min >= 0 && r.max <= 20);
+          const pattern = patterns[Number(r.minor)];
+          assert.equal(new Set(r.shape.map((p) => p.i)).size, r.shape.length);
+          assert.deepEqual(new Set(r.shape.map((p) => (p.m - r.pc) % 12)), new Set(pattern.arp));
+          assert.ok(r.shape.every((p) => r.arp.includes(p)));
+          assert.deepEqual(
+            r.root,
+            r.arp.filter((p) => p.m % 12 === r.pc),
+          );
+          for (const [layer, steps] of Object.entries(pattern)) {
+            const expected = positions(r.max).filter(
+              (key) => Number(key.slice(2)) >= r.min && steps.includes((midi(key) - r.pc) % 12),
+            );
+            assert.deepEqual(
+              Array.from(r[layer], (p) => p.key),
+              expected,
+            );
+            const run = music.path(r, layer);
+            assert.equal(run[0].m % 12, r.pc);
+            if (!cross && !r.minor) assert.equal(run[0].m, g.notes[0].m);
+            if (cross) {
+              assert.ok(run[0].f <= r.left.max);
+              assert.ok(run.at(-1).f >= r.right.min);
+              assert.ok(run[0].f < run.at(-1).f);
+            }
+            assert.deepEqual(
+              Array.from(run, (p) => p.m - run[0].m),
+              [...steps, 12],
+            );
+            const all = music.path(r, layer, 'range');
+            assert.deepEqual(
+              Array.from(all, (p) => p.m),
+              [...new Set(expected.map(midi))].sort((a, b) => a - b),
+            );
+            assert.ok([...all, ...run].every((p) => r[layer].includes(p)));
+          }
+        }
+      }
+    }
+  }
+});
+
+test('Every new drill is reproducible for all roots, shapes and tonalities, with a real shift for bridge drills', () => {
+  for (const type of groups.slice(5).flat()) {
+    for (const shape of music.forms) {
+      for (let pc = 0; pc < 12; pc++) {
+        for (const minor of groups[6].includes(type) ? [false, true] : [false]) {
+          const opts = { pc, shape, minor, seed: pc };
+          const q = make(type, opts);
+          checkQuestion(q);
+          assert.deepEqual(q, make(type, opts));
+          assert.deepEqual([q.pc, q.shape, q.minor], [pc, shape, minor]);
+          const r = music.region(music.closest(shape, pc), minor, q.cross);
+          assert.deepEqual([q.min, q.max], [r.min, r.max]);
+          if (q.kind === 'points') {
+            const expected =
+              type === 'addPenta'
+                ? r.penta.filter((p) => !r.arp.includes(p))
+                : type === 'addScale'
+                  ? r.scale.filter((p) => !r.penta.includes(p))
+                  : type === 'scaleDegree'
+                    ? r.scale.filter((p) => p.m % 12 === midi(q.answer[0]) % 12)
+                    : r.arp;
+            assert.deepEqual(
+              [...q.answer],
+              Array.from(expected, (p) => p.key),
+            );
+            const wrong = r.scale.find((p) => !q.answer.includes(p.key));
+            assert.ok(!grade(q, [...q.answer, wrong.key]).ok);
+          } else if (type === 'relative') {
+            const target = minor ? pc : (pc + 9) % 12;
+            assert.equal(q.choices[target], q.answer[0]);
+          } else {
+            assert.equal(q.kind, 'path');
+            assert.ok(q.answer.every((k) => r[q.layer].some((p) => p.key === k)));
+            if (q.cross) {
+              const frets = q.answer.map((k) => Number(k.slice(2)));
+              assert.ok(frets.some((f, i) => f < r.right.min && frets.slice(i + 1).some((n) => n > r.left.max)));
+              assert.ok(q.answer.every((k, i) => i === 0 || midi(k) > midi(q.answer[i - 1])));
+            }
+            assert.equal(q.exact, q.cross || type === 'memory' || type === 'follow');
+            assert.ok(!grade(q, q.answer.slice(1)).ok);
+            assert.ok(!grade(q, [...q.answer, q.answer[0]]).ok);
+          }
+        }
+      }
+    }
+  }
+});
+
+test('Path grading preserves repeated attacks and checks exact position or in-range MIDI pitch per step', () => {
+  const memory = make('memory', { lesson: '6.4', variant: 1 });
+  assert.equal(memory.answer[2], memory.answer[3]);
+  const short = grade(memory, memory.answer.slice(0, 3));
+  assert.deepEqual([...short.matches], [true, true, true]);
+  assert.deepEqual([...short.missing], [memory.answer[3], memory.answer[4]]);
+  const same = grade(memory, memory.answer);
+  assert.equal(same.right.length, memory.answer.length);
+  const d = make('scaleRun', { pc: 2, shape: 'D', minor: false });
+  const index = d.answer.findIndex((k) => midi(k) === 59);
+  assert.ok(index > 0);
+  const alternate = [...d.answer];
+  alternate[index] = alternate[index] === '3-4' ? '4-0' : '3-4';
+  assert.ok(grade(d, alternate).ok);
+  const strict = grade({ ...d, exact: true }, alternate);
+  assert.equal(strict.matches[index], false);
+  assert.match(strict.message, /音高相同/);
+  const out = [...d.answer];
+  out[index] = '2-9';
+  assert.equal(midi(out[index]), 59);
+  assert.match(grade(d, out).message, /超出/);
+  const c = make('degrees', { lesson: '6.3' });
+  const high = [...c.answer];
+  high[0] = high.at(-1);
+  assert.match(grade(c, high).message, /高一个八度/);
+  assert.deepEqual([...grade(c, high).matches], [false, true, true, true]);
+  assert.deepEqual([...make('descend', { lesson: '6.5' }).answer], [...c.answer].reverse());
 });

@@ -187,3 +187,51 @@ button.xjc-mute {
   background: #efc58d9c;
   border: 1px solid #fce6b5a8;
 }
+
+/* The fret window can be wider than the position being practised. */
+.xjc-active .xj-cell.xjc-outside {
+  background: #120d0a60;
+}
+.xjc-active .xj-cell:not(.playing) .xj-pin.subdued {
+  opacity: .28;
+}
+.xjc-active .xj-pin[data-step]::after {
+  content: attr(data-step);
+  position: absolute;
+  bottom: 70%;
+  left: 76%;
+  min-width: 15px;
+  padding-inline: 2px;
+  border-radius: 5px;
+  line-height: 15px;
+  font-size: 10px;
+  font-weight: 650;
+  color: #fff2d5;
+  background: #312820;
+  border: 1px solid #ffda98b0;
+}
+.xjc-active .xj-pin.next-note {
+  background: #ffd693;
+  outline: 2px dashed #ffda98;
+  outline-offset: 4px;
+  box-shadow: 0 0 18px #ffc561a0;
+}
+.xjc-active .xj-app:not(.xj-full) .xj-cell:last-child .xj-pin[data-step]::after {
+  left: auto;
+  right: 0;
+  bottom: 80%;
+}
+@container (max-width: 560px) {
+  .xjc-active .xj-pin[data-step]::after {
+    min-width: 12px;
+    line-height: 12px;
+    font-size: 9px;
+    left: 65%;
+    bottom: 66%;
+  }
+  .xjc-active .xj-full .xj-pin[data-step]::after {
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}

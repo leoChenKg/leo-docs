@@ -774,3 +774,105 @@
 .xc-band-D {
   color: #ffaaa0;
 }
+
+/* Pitch order is independent of left-to-right order on the neck. */
+.xc-strip,
+.xc-steps,
+.xc-take {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.xc-strip,
+.xc-take {
+  margin-bottom: 10px;
+  color: var(--soft);
+  font-size: 13px;
+}
+.xc-strip > span {
+  flex: none;
+  margin-right: 6px;
+}
+.xc-steps {
+  position: relative;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-block: 2px;
+}
+#xjc-shell .xc-steps button[data-act] {
+  flex: none;
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 7px;
+}
+.xc-steps small,
+.xc-take small {
+  color: #b6b1a8;
+  font-size: 11px;
+  font-weight: 500;
+}
+#xjc-shell .xc-steps .root small {
+  color: var(--accent);
+}
+#xjc-shell .xc-steps .extra small {
+  color: #a4d4f5;
+}
+#xjc-shell .xc-steps .hollow small {
+  border-bottom: 1px dotted;
+}
+.xc-take {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.xc-take span {
+  flex: 1 1 78px;
+  max-width: 120px;
+  padding: 7px 5px;
+  border-radius: 7px;
+  background: #101012;
+  white-space: nowrap;
+  text-align: center;
+}
+.xc-take small {
+  margin-right: 6px;
+}
+.xc-take .filled {
+  color: #ffda98;
+  background: #3b3228;
+}
+.xc-take .right {
+  color: #94e7b6;
+  background: #1c3029;
+}
+.xc-take .wrong,
+.xc-take .missing {
+  color: #ffaaa4;
+  background: #422627;
+}
+@media (max-width: 545px) {
+  .xc-strip {
+    font-size: 12px;
+  }
+  .xc-strip > span {
+    margin-right: 0;
+  }
+  .xc-steps {
+    gap: 4px;
+  }
+  #xjc-shell .xc-steps button[data-act] {
+    padding-inline: 6px;
+  }
+  .xc-layers {
+    width: 100%;
+  }
+  #xjc-shell .xc-layers button[data-act] {
+    padding-inline: 3px;
+  }
+  .xc-take span {
+    font-size: 12px;
+    flex-basis: 22%;
+    padding-inline: 2px;
+  }
+}
