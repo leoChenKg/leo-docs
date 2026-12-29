@@ -1,0 +1,723 @@
+/* CAGED shares the instrument's dark wood finish, with an independent
+   responsive course layout around the existing neck. */
+#xj-scale-view.xjc-active {
+  background: radial-gradient(ellipse at 50% 24%, #272320 0%, #151516 78%);
+}
+#xjc-shell {
+  --edge: #ffffff16;
+  --soft: #c3bfba;
+  --panel: #1b1b1d;
+  --gap: 12px;
+  --pad: clamp(14px, 1.6vw, 26px);
+  width: min(1500px, 100%);
+  margin: 0 auto;
+  padding: 0 clamp(16px, 2.35vw, 46px) 24px;
+  font-variant-numeric: tabular-nums;
+  color: #f5f1eb;
+}
+.xc-tabs-in,
+.xc-heading,
+.xc-status,
+.xc-route-head,
+.xc-task,
+.xc-line,
+.xc-choices,
+.xc-group,
+.xc-select {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.xc-tabs-in {
+  padding: 12px 0;
+  justify-content: space-between;
+}
+.xc-body {
+  display: grid;
+  grid-template-columns: minmax(224px, 17.5%) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(12px, 1.4vw, 22px);
+}
+.xc-body:has(.xc-route[hidden]),
+.xc-fold .xc-body {
+  display: block;
+}
+.xc-route,
+.xc-main,
+.xc-dialog {
+  background: var(--panel);
+  border-radius: 16px;
+  border: 1px solid var(--edge);
+  box-shadow: 0 6px 24px #0002;
+}
+.xc-route {
+  padding: 18px 10px 12px;
+}
+.xc-route-head {
+  justify-content: space-between;
+  padding: 0 8px;
+  color: var(--soft);
+}
+.xc-route-head strong {
+  color: #f5f1eb;
+  font-size: 15px;
+}
+.xc-progress {
+  height: 4px;
+  border-radius: 4px;
+  background: #343435;
+  margin: 12px 8px 16px;
+  overflow: hidden;
+}
+.xc-progress i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.xc-fold .xc-route {
+  display: none;
+}
+.xc-main {
+  min-width: 0;
+  overflow: hidden;
+}
+.xc-top,
+.xc-foot {
+  padding: 16px var(--pad);
+}
+.xc-top {
+  padding-bottom: 4px;
+}
+.xc-foot {
+  padding-top: 6px;
+}
+.xc-top > .xc-line,
+.xc-foot > .xc-line {
+  justify-content: space-between;
+}
+.xc-top > .xc-line {
+  margin-top: 10px;
+}
+.xc-top > .xc-line:only-child {
+  margin-top: 0;
+}
+.xc-heading,
+.xc-status,
+.xc-task {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.xc-heading h2 {
+  font-size: clamp(18px, 1.5vw, 23px);
+  font-weight: 620;
+  letter-spacing: 0.02em;
+  gap: 10px;
+}
+.xc-badge {
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: #f1bf7b17;
+  color: #f7ca8e;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  flex: none;
+}
+.xc-copy,
+.xc-question {
+  color: var(--soft);
+  line-height: 1.75;
+  font-size: 14px;
+  flex: 1;
+  min-width: min(100%, 245px);
+}
+.xc-question {
+  color: #f9f6f2;
+  font-size: 15px;
+}
+.xc-top > .xc-copy,
+.xc-dialog .xc-copy,
+.xc-config .xc-copy {
+  margin: 8px 0 10px;
+}
+.xc-line,
+.xc-choices,
+.xc-group {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.xc-line,
+.xc-status {
+  font-size: 13px;
+  color: var(--soft);
+}
+.xc-line b {
+  font-weight: 550;
+  color: #f3efe9;
+}
+.xc-status {
+  padding-bottom: 10px;
+}
+.xc-status output {
+  color: #eedec8;
+}
+.xc-status .xc-key {
+  color: var(--accent);
+}
+.xc-key:before {
+  content: '◉ ';
+  font-size: 15px;
+}
+.xc-task {
+  margin-top: 12px;
+  border-top: 1px solid var(--edge);
+  padding-top: 11px;
+}
+.xc-task p {
+  font-size: 13px;
+}
+#xjc-shell button[data-act],
+.xc-select select {
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 500;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--edge);
+  color: #f0ede9;
+  background: #29292c;
+  gap: 6px;
+  cursor: pointer;
+}
+#xjc-shell button[data-act] svg {
+  width: 16px;
+  height: 16px;
+}
+#xjc-shell button[data-act]:hover:not(:disabled) {
+  background: #39383a;
+}
+#xjc-shell button[data-act]:focus-visible,
+.xc-select select:focus-visible {
+  outline: 2px solid #f8c889;
+  outline-offset: 1px;
+}
+#xjc-shell button[data-act]:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+#xjc-shell button[data-act][aria-pressed='true'],
+#xjc-shell .xc-choices .xc-right[data-act] {
+  background: #f1bf7b1c;
+  color: #ffd191;
+  border-color: #f1bf7b61;
+}
+#xjc-shell button[data-act].xc-go,
+#xjc-shell button[data-act].xc-play {
+  background: linear-gradient(160deg, #ffda9f, #eeba74);
+  color: #2d1e0c;
+  font-weight: 650;
+}
+#xjc-shell button[data-act].xc-go:hover:not(:disabled),
+#xjc-shell button[data-act].xc-play:hover:not(:disabled) {
+  background: #ffe0aa;
+}
+#xjc-shell button[data-act].xc-play {
+  min-width: 96px;
+}
+.xc-play .ic {
+  fill: currentColor;
+}
+.xc-group {
+  gap: 2px;
+  border-radius: 10px;
+  background: #111214;
+  padding: 3px;
+}
+#xjc-shell .xc-group button[data-act] {
+  flex: 1;
+  min-height: 30px;
+  border: 0;
+  border-radius: 7px;
+  padding: 5px 11px;
+  background: transparent;
+  color: var(--soft);
+}
+#xjc-shell .xc-group button[data-act][aria-pressed='true'] {
+  background: #39383a;
+  color: #ffd397;
+  box-shadow: 0 1px 4px #0002;
+}
+#xjc-shell .xc-navigation button[data-act] {
+  padding: 6px clamp(14px, 2vw, 34px);
+  font-size: 14px;
+}
+.xc-tabs .xc-navigation {
+  margin: auto;
+}
+#xjc-shell .xc-tabs button:is(.xc-history, .xc-toggle) {
+  background: none;
+  border-color: transparent;
+  color: #c9c5c0;
+  min-width: 80px;
+}
+.xc-tabs-in:not(:has(.xc-toggle))::before {
+  content: '';
+  width: 80px;
+}
+.xc-select {
+  position: relative;
+  gap: 7px;
+}
+.xc-select select {
+  font: inherit;
+  appearance: none;
+  padding-right: 27px;
+}
+.xc-select svg {
+  position: absolute;
+  right: 7px;
+  height: 14px;
+  width: 14px;
+  pointer-events: none;
+}
+.xc-route button[data-act] {
+  width: 100%;
+  text-align: left;
+}
+#xjc-shell .xc-route button[data-act] {
+  justify-content: flex-start;
+  gap: 9px;
+  border-color: transparent;
+  text-wrap: wrap;
+  padding: 9px;
+  background: none;
+  color: var(--soft);
+}
+#xjc-shell .xc-route button.xc-stage {
+  color: #eee9e1;
+  font-size: 14px;
+  min-height: 44px;
+}
+#xjc-shell .xc-route button.xc-stage[aria-pressed='true'] {
+  color: #ffe1b6;
+}
+.xc-stage span,
+.xc-topics button > span,
+.xc-topics small {
+  font-size: 12px;
+  color: #a4a1a0;
+}
+.xc-stage svg,
+.xc-topics small {
+  margin-left: auto;
+}
+.xc-stage[aria-pressed='true'] svg {
+  transform: rotate(180deg);
+}
+.xc-topics {
+  position: relative;
+  margin: 3px 0 8px;
+}
+#xjc-shell .xc-topics button[data-act] {
+  margin-top: 2px;
+  min-height: 38px;
+}
+#xjc-shell .xc-topics button[aria-pressed='true'] {
+  background: #ffcc8414;
+  color: #ffce8d;
+}
+.xc-topics [aria-pressed='true'] span,
+.xc-topics [aria-pressed='true'] small {
+  color: inherit;
+}
+.xc-value {
+  color: var(--accent) !important;
+  text-align: center;
+  min-width: 42px;
+}
+#xjc-shell .xj-app {
+  --h: clamp(36px, 5.35dvh, 54px);
+  --size: clamp(25px, 3.65dvh, 33px);
+  --inset: var(--pad);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  width: 100%;
+}
+#xjc-shell .xj-counts {
+  height: 27px;
+}
+#xjc-shell .xj-locator {
+  padding-block: 8px 3px;
+  border: none;
+}
+#xjc-shell .xj-map-caption {
+  margin-bottom: 5px;
+}
+#xjc-shell .xj-rail,
+#xjc-shell .xj-map-row button {
+  height: 38px;
+}
+#xjc-shell .xj-ticks {
+  margin-top: 2px;
+  font-size: 10px;
+}
+#xjc-shell .xj-model {
+  height: 27px;
+}
+.xc-config {
+  margin: 10px auto 30px;
+  width: min(100%, 870px);
+}
+.xc-types {
+  margin-block: 20px;
+}
+.xc-types > div {
+  padding: 18px 0;
+  border-top: 1px solid var(--edge);
+}
+.xc-types b {
+  display: block;
+  margin-bottom: 10px;
+  font-weight: 550;
+}
+.xc-config > .xc-line {
+  margin-top: 18px;
+  gap: 14px;
+}
+.xc-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-block: 30px;
+  gap: 8px;
+}
+.xc-summary div {
+  background: #27272a;
+  color: var(--soft);
+  border-radius: 10px;
+  text-align: center;
+  padding: 12px 4px;
+}
+.xc-summary strong {
+  display: block;
+  font-size: 24px;
+  color: var(--accent);
+  margin-bottom: 5px;
+}
+.xc-feedback,
+.xc-answer {
+  font-size: 14px;
+  line-height: 1.7;
+  padding: 8px 0 12px;
+  color: #e5d6c0;
+}
+.xc-answer b {
+  color: #ffcca3;
+}
+.xc-answer[data-ok='true'] b {
+  color: #98e1b1;
+}
+.xc-choices {
+  margin-top: 4px;
+}
+#xjc-shell .xc-choices button[data-act] {
+  min-width: 46px;
+  font-size: 15px;
+}
+#xjc-shell .xc-choices button.xc-right {
+  color: #9fe5b8;
+  border-color: #88e5aa99;
+  background: #88e5aa18;
+  opacity: 1;
+}
+#xjc-shell .xc-choices button.xc-wrong {
+  color: #ffb1a4;
+  border-color: #ffb1a480;
+  background: #ffb1a414;
+  opacity: 1;
+}
+.xc-dialog {
+  width: min(92%, 490px);
+  height: auto;
+  max-height: 84dvh;
+  margin: auto;
+  padding: 20px;
+  color: #f9f5ef;
+  overflow: auto;
+}
+.xc-dialog::backdrop {
+  background: #000a;
+}
+#xjc-shell button.xc-record {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin: 6px 0;
+  background: #242428;
+}
+.xc-record span {
+  font-size: 12px;
+  color: #efc992;
+}
+@media (max-width: 1100px) {
+  #xjc-shell {
+    padding-inline: 12px;
+  }
+  .xc-body {
+    grid-template-columns: 216px minmax(0, 1fr);
+  }
+  .xc-route {
+    padding-inline: 6px;
+  }
+  #xjc-shell .xc-group button[data-act] {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 980px) {
+  .xc-body {
+    display: block;
+  }
+  .xc-route {
+    display: none;
+  }
+  .xc-open .xc-route:not([hidden]) {
+    display: block;
+    position: absolute;
+    top: 55px;
+    left: 10px;
+    z-index: 4;
+    width: min(290px, 95%);
+    max-height: 72dvh;
+    overflow: auto;
+    box-shadow: 0 12px 28px #0009;
+  }
+  #xjc-shell {
+    position: relative;
+  }
+  .xj-modes {
+    gap: 7px;
+  }
+  header .xj-switch button {
+    min-width: 45px;
+    padding: 0 7px;
+  }
+}
+@media (min-width: 616px) and (max-width: 810px) {
+  header .brand {
+    display: none;
+  }
+  header .xj-modes .xj-play {
+    min-width: 0;
+  }
+}
+@media (max-width: 760px) {
+  #xjc-shell {
+    padding: 0 0 16px;
+  }
+  .xc-tabs-in {
+    padding: 8px;
+  }
+  .xc-main {
+    border-radius: 0;
+    border-inline: 0;
+  }
+  .xc-top,
+  .xc-foot {
+    padding-block: 10px;
+  }
+  .xc-top {
+    padding-bottom: 0;
+  }
+  #xjc-shell .xc-navigation button[data-act] {
+    padding-inline: 10px;
+  }
+  #xjc-shell button[data-act] {
+    padding-inline: 9px;
+  }
+  .xc-copy {
+    font-size: 13px;
+  }
+  #xjc-shell .xj-app {
+    --h: 38px;
+    --size: 26px;
+  }
+  #xjc-shell .xj-pin {
+    letter-spacing: -0.04em;
+  }
+  .xc-line {
+    gap: 6px;
+  }
+}
+@media (max-width: 545px) {
+  #xjc-shell {
+    --pad: 12px;
+  }
+  #xjc-shell .xc-tabs button:is(.xc-history, .xc-toggle) {
+    min-width: 0;
+    padding: 4px;
+    font-size: 12px;
+  }
+  .xc-tabs-in {
+    gap: 4px;
+  }
+  #xjc-shell .xc-navigation button[data-act] {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+  .xc-tabs-in:not(:has(.xc-toggle))::before {
+    display: none;
+  }
+  .xc-navigation {
+    flex: 1;
+  }
+  .xc-phase {
+    width: 100%;
+  }
+  #xjc-shell .xc-group button[data-act] {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  #xjc-shell .xc-top .xc-line b {
+    font-size: 12px;
+  }
+  .xc-heading {
+    gap: 8px;
+  }
+  .xc-copy,
+  .xc-question,
+  .xc-feedback {
+    line-height: 1.55;
+  }
+  .xc-top > .xc-copy {
+    margin-bottom: 7px;
+  }
+  #xjc-shell .xj-app {
+    --h: 36px;
+    --size: 24px;
+  }
+  #xjc-shell .xj-counts {
+    height: 23px;
+  }
+  #xjc-shell .xj-rail,
+  #xjc-shell .xj-map-row button {
+    height: 34px;
+  }
+  .xc-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .xc-status {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .xc-transport {
+    width: 100%;
+  }
+  .xc-select span {
+    font-size: 12px;
+  }
+  .xc-transport .xc-select span {
+    display: none;
+  }
+  .xc-transport select {
+    padding-left: 6px;
+    padding-right: 20px;
+  }
+  #xjc-shell .xc-transport button[data-act] {
+    padding-inline: 7px;
+    min-width: 0;
+  }
+  #xjc-shell .xc-transport button[data-act='stop'] svg {
+    display: none;
+  }
+  .xc-open .xc-route:not([hidden]) {
+    top: 48px;
+  }
+  .xc-task {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+  .xc-types > div {
+    padding: 11px 0;
+  }
+  #xjc-shell .xc-choices button[data-act] {
+    min-width: 0;
+    flex: 1;
+  }
+}
+@media (max-width: 385px) {
+  #xjc-shell .xc-tabs .xc-navigation button[data-act] {
+    padding: 5px 3px;
+    font-size: 12px;
+  }
+  #xjc-shell .xc-tabs .xc-toggle span {
+    display: none;
+  }
+  #xjc-shell .xc-tabs button.xc-history {
+    font-size: 11px;
+  }
+  #xjc-shell .xc-tabs button:is(.xc-history, .xc-toggle) {
+    padding-inline: 2px;
+  }
+  .xc-transport .xc-line {
+    gap: 4px;
+  }
+  #xjc-shell .xc-transport button[data-act] {
+    padding-inline: 5px;
+  }
+  header .xj-modes .xj-switch button {
+    padding-inline: 3px;
+    font-size: 12px;
+    min-width: 35px;
+  }
+  header .xj-modes .xj-play {
+    padding-inline: 7px;
+    min-width: 0;
+    font-size: 12px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #xjc-shell .xj-app {
+    --h: 30px;
+    --size: 22px;
+  }
+  .xc-open .xc-route:not([hidden]) {
+    top: 47px;
+  }
+}
+.xc-shared {
+  color: #ccbeff;
+}
+.xc-extra {
+  color: #a4d4f5;
+}
+.xc-bands:not(:empty) {
+  display: grid;
+  grid-template-columns: var(--grid);
+  padding-left: var(--left);
+  margin-top: 8px;
+  row-gap: 2px;
+}
+.xc-bands span {
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  font-weight: 600;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.xc-band-C {
+  color: #f4bb7e;
+}
+.xc-band-A {
+  color: #a7d1fd;
+}
+.xc-band-G {
+  color: #8ad2ad;
+}
+.xc-band-E {
+  color: #ceb6ff;
+}
+.xc-band-D {
+  color: #ffaaa0;
+}

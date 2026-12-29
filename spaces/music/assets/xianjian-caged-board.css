@@ -1,0 +1,181 @@
+/* Markers belong to the rendered neck, independent of the active lesson or tab. */
+.xjc-active .xj-app {
+  container-type: inline-size;
+}
+.xjc-active .xj-neck {
+  --xjc-blue: #a4d4f5;
+}
+.xjc-tuning-hidden .xj-counts::before {
+  content: '弦号';
+}
+.xjc-active .xj-full:not(.xj-live) .xj-neck {
+  --size: clamp(9px, (100cqi - var(--left)) / 21 - 6px, 26px);
+}
+.xjc-active .xj-full:not(.xj-live) .xj-pin {
+  font-size: clamp(8px, calc(var(--size) * 0.48), 12px);
+  letter-spacing: -0.04em;
+}
+@container (max-width: 495px) {
+  .xjc-active .xj-full:not(.xj-live) .xj-neck {
+    --size: clamp(10px, (100cqi - var(--left) - 10px) / 21 - 2px, 16px);
+  }
+  .xjc-active .xj-full:not(.xj-live) .xj-cell .xj-pin:not(.dot) {
+    font-size: clamp(8px, calc(var(--size) * 0.65), 10px);
+    line-height: 1;
+    box-shadow: 0 1px 2px #15080099;
+  }
+  .xjc-active .xj-cell .xj-pin.xjc-pitch {
+    height: 2.4em;
+    border-radius: 8px;
+  }
+  .xjc-active .xj-full:not(.xj-live) .xj-cell .xj-pin.root {
+    box-shadow:
+      0 0 0 1px #472a18,
+      0 0 0 2px var(--brass);
+  }
+}
+.xjc-active .xj-pin.extra:not(.root) {
+  background: var(--xjc-blue);
+}
+.xjc-active .xj-pin.hollow,
+.xjc-active .xj-pin.ghost {
+  color: var(--cream);
+  background: #39271f;
+  border: 1.5px solid currentColor;
+  box-shadow: none;
+}
+.xjc-active .xj-pin.ghost {
+  border-style: dashed;
+  opacity: 0.68;
+}
+.xjc-active .xj-pin.shared {
+  outline: 2px solid #b9abff;
+  outline-offset: 3px;
+}
+.xjc-active .xj-pin.target {
+  outline: 2px dashed var(--brass-ink);
+  outline-offset: 3px;
+}
+.xjc-active .xj-pin.selected {
+  background: #b2e4ff;
+  box-shadow:
+    0 0 0 2px #2d2924,
+    0 0 0 3px #a6dfff;
+  color: #102738;
+}
+.xjc-active .xj-pin.right {
+  --result: #94e7b6;
+  --symbol: '✓';
+}
+.xjc-active .xj-pin.wrong {
+  --result: #ffaaa4;
+  --symbol: '×';
+}
+.xjc-active .xj-pin.missing {
+  --result: #ffcd84;
+  --symbol: '?';
+  outline: 2px dashed #ffcd84;
+  outline-offset: 2px;
+}
+.xjc-active .xj-pin:is(.right, .wrong, .missing) {
+  background: var(--result);
+  color: #281a0f;
+  box-shadow: 0 1px 3px #190c0680;
+}
+.xjc-active .xjc-mute .xj-pin:is(.right, .wrong, .missing)::after {
+  content: var(--symbol);
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: -4px;
+  top: -3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #1d1b19;
+  color: var(--result);
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 1;
+}
+.xjc-active .xj-cell .xj-pin.dot {
+  width: min(15px, var(--pin, var(--size)));
+  height: min(15px, var(--pin, var(--size)));
+  font-size: 0;
+}
+.xjc-active .xj-cell.playing .xj-pin {
+  outline-color: #fff3cc;
+  box-shadow:
+    0 0 13px 4px #ec9e4580,
+    0 0 0 2px #563922;
+  color: #281a0f;
+}
+.xjc-active .xj-cell.playing:empty::after {
+  content: '';
+  border-radius: 50%;
+  width: min(16px, var(--pin, var(--size)));
+  aspect-ratio: 1;
+  background: var(--brass);
+  outline: 2px solid #fff3cc;
+  outline-offset: 2px;
+}
+
+/* Keep the unplayed-string option separate from fret zero, even at high positions. */
+.xjc-active .xj-app.xjc-with-mute {
+  --left: 76px;
+  --mute-width: 35px;
+}
+.xjc-with-mute .xj-tuning {
+  width: calc(var(--left) - var(--mute-width));
+}
+.xjc-mute {
+  position: absolute;
+  left: calc(var(--left) - var(--mute-width));
+  width: var(--mute-width);
+  height: var(--h);
+  background: #201915;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  color: #c2a993;
+}
+button.xjc-mute {
+  pointer-events: auto;
+}
+.xjc-mute .xj-pin {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  font-size: 14px;
+}
+.xj-live .xjc-mute {
+  height: 20px;
+  transform: translateY(-50%);
+}
+.xjc-active .xj-live .xjc-mute .xj-pin {
+  width: 18px;
+  height: 18px;
+  font-size: 12px;
+}
+.xjc-grab {
+  cursor: grab;
+  touch-action: none;
+}
+.xjc-grab:active {
+  cursor: grabbing;
+}
+.xjc-octave,
+.xjc-barre {
+  position: absolute;
+  transform-origin: left center;
+  border-radius: 12px;
+  pointer-events: none;
+  height: 3px;
+  background: var(--xjc-blue);
+  box-shadow: 0 0 4px #110e0a;
+}
+.xjc-barre {
+  height: 9px;
+  background: #efc58d9c;
+  border: 1px solid #fce6b5a8;
+}

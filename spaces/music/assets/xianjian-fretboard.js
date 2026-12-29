@@ -1,4 +1,5 @@
 // A classic script so the same player works both standalone and in the article's sandboxed frame.
+/** @type {Record<string, [number[], string[]]>} */
 const scalePatterns = {
   major: [
     [0, 2, 4, 5, 7, 9, 11],
@@ -83,9 +84,13 @@ function createFretboard(player) {
     mode: 'guitar', pc: 0, type: 'major', label: 'name', start: 0, solo: null, live: false,
     range: new URLSearchParams(location.search).get('range') === 'full' ? 'full' : 'segment',
   };
+  // A lesson can set its own viewport without changing the user's scale practice.
+  const cagedView = { start: 0, full: false, live: false };
+  let lesson, entering = false, marked = null;
+  const isCaged = () => state.mode === 'caged';
   const isScale = () => state.mode === 'scale';
   const isBlank = () => isScale() && state.label === 'blank';
-  const isFull = () => isScale() && state.range === 'full';
+  const isFull = () => isCaged() ? cagedView.full : isScale() && state.range === 'full';
   const scaleName = () => tones[0].name + ' ' + kind.selectedOptions[0].textContent;
   const active = () => state.mode !== 'guitar';
   const pressed = (el, value) => el.setAttribute('aria-pressed', String(value));
@@ -128,29 +133,45 @@ function createFretboard(player) {
     draw();
   }
 
-  function changeMode(mode, live = false) {
-    silence();
+  function setLive(live) {
     fingers.clear();
-    state.mode = mode;
     state.live = live;
-    state.solo = null;
-    all('[data-mode]').forEach((b) => pressed(b, b.dataset.mode === mode));
-    root.hidden = !active();
-    one('#console').hidden = active();
-    play.hidden = !active();
     stage.hidden = active() && !live;
     app.classList.toggle('xj-live', live);
     pressed(modelButton, live);
     if (live) one('.xj-neck').prepend(stage);
     else if (stage.parentNode !== root.parentNode) root.before(stage);
+    if (!live) model?.focusNeck(null);
+    player.resetHands();
+  }
+
+  function changeMode(mode, live = false) {
+    if (isCaged()) {
+      caged.stop();
+      caged.leave();
+      marked = null;
+      lesson = null;
+    } else silence();
+    state.mode = mode;
+    state.solo = null;
+    all('.xj-modes [data-mode]').forEach((b) => pressed(b, b.dataset.mode === mode));
+    root.hidden = !active();
+    root.classList.toggle('xjc-active', isCaged());
+    one('#console').hidden = active();
+    play.hidden = !active() || isCaged();
     if (active()) root.after(tip);
     else stage.append(tip);
-    player.resetHands();
+    if (isCaged()) {
+      entering = true;
+      caged.enter();
+      entering = false;
+      live = cagedView.live;
+    }
+    setLive(live);
     if (active()) {
       draw();
       root.scrollTop = 0;
     }
-    if (!live) model?.focusNeck(null);
     if (window.parent !== window) {
       window.parent.postMessage({ type: 'xianjian:mode', mode }, '*');
     }
@@ -159,9 +180,13 @@ function createFretboard(player) {
   function drawControls() {
     app.classList.toggle('xj-blank', isBlank());
     app.classList.toggle('xj-full', isFull());
-    one('.xj-tools').hidden = one('.xj-locator').hidden = !isScale();
+    modelButton.hidden = !model?.has3D || (isCaged() && !lesson.allow3D);
+    one('.xj-tools').hidden = !isScale();
+    one('.xj-locator').hidden = !isScale() && !isCaged();
     one('.xj-notes').hidden = !isScale() || isBlank();
-    one('.xj-grip').hidden = isScale();
+    one('.xj-grip').hidden = isScale() || isCaged();
+    one('.xj-status').hidden = isCaged();
+    if (isCaged()) return;
     if (!isScale()) {
       const row = one('.xj-chords');
       if (row.dataset.menu !== player.chords.join()) {
@@ -178,13 +203,13 @@ function createFretboard(player) {
           }),
         );
       }
-      all('[data-chord]').forEach((b) => pressed(b, b.dataset.chord === player.chord));
+      all('.xj-chords [data-chord]').forEach((b) => pressed(b, b.dataset.chord === player.chord));
       one('.xj-legend').innerHTML = '<span>● 按弦</span><span>○ 空弦</span><span>× 不弹</span>';
       return;
     }
 
-    all('[data-range]').forEach((b) => pressed(b, b.dataset.range === state.range));
-    all('[data-label]').forEach((b) => pressed(b, b.dataset.label === state.label));
+    all('.xj-tools [data-range]').forEach((b) => pressed(b, b.dataset.range === state.range));
+    all('.xj-tools [data-label]').forEach((b) => pressed(b, b.dataset.label === state.label));
     const keys = keyNames(state.type);
     if (tonic.options[1]?.text !== keys[1]) {
       tonic.replaceChildren(...keys.map((name, index) => new Option(name, String(index))));
@@ -221,8 +246,42 @@ function createFretboard(player) {
     );
   }
 
+  // Lesson markers are also the complete set of clues visible to assistive technology.
+  // Never pull an answer from the tuning table for a blank button or a hidden label.
+  function drawLessonPosition(cell, i, f) {
+    const key = i + '-' + f;
+    const pin = lesson.pins.get(key);
+    const label = f < 0 ? 6 - i + ' 弦 · 不弹' : stringPosition(i, f);
+    const description = pin?.label || (f >= 0 && pin?.text);
+    cell.setAttribute('aria-label', label + (description ? '，' + description : ''));
+    cell.dataset.key = key;
+    if (!f) cell.dataset.open = '';
+    // Enter each string once with Tab, then traverse its frets with arrows.
+    if (f > first) cell.tabIndex = -1;
+    if (pin) {
+      const dot = field('span', 'xj-pin ' + pin.css, f < 0 ? '×' : pin.text);
+      // At 21 columns on a phone, place the octave below the note instead of
+      // clipping the accidental or reducing the whole fretboard to unlabelled dots.
+      if (isFull() && !state.live && width <= 495 && /^[A-G][♯♭]?\d$/.test(pin.text)) {
+        dot.classList.add('xjc-pitch');
+        dot.textContent = pin.text.slice(0, -1);
+        dot.append(field('span', '', pin.text.at(-1)));
+      }
+      cell.append(dot);
+      if (dot.classList.contains('selected')) pressed(cell, true);
+      if (lesson.draggable && !state.live && f >= 0 && !dot.classList.contains('ghost')) {
+        cell.classList.add('xjc-grab');
+        cell.onpointerdown = startDrag;
+      }
+    } else if (f < 0) cell.textContent = '×';
+    if (cell.tagName === 'BUTTON') cell.onclick = () => caged.pick(i, f);
+    nodeMap.set(key, cell);
+  }
+
   function drawNeck() {
     const blank = isBlank();
+    const activeCell = document.activeElement;
+    const focused = isCaged() && activeCell instanceof HTMLElement && board.contains(activeCell) ? activeCell.dataset : null;
     const frets = Array.from({ length: span }, (_, index) => first + index);
     // The 0 column is an independent playing area to the left of the nut.
     const widthUnit = (f) => (f === 0 ? 0.87 : 2 ** (-(f - first - 1) / 12));
@@ -254,25 +313,40 @@ function createFretboard(player) {
     nodeMap.clear();
     board.replaceChildren();
     board.classList.toggle('dot', isScale() && state.label === 'dot');
+    const withMute = isCaged() && (lesson.mute || tuning.some((_, i) => lesson.pins.has(i + '--1')));
+    app.classList.toggle('xjc-with-mute', withMute);
+    app.classList.toggle('xjc-tuning-hidden', Boolean(lesson?.hideTuning));
     // Audio and chord shapes run low to high. The uppermost visual string is high E.
     for (let i = tuning.length - 1; i >= 0; i--) {
       const row = field('div', 'xj-wire' + (i > 3 ? ' steel' : ''));
       row.style.setProperty('--gauge', [4.3, 3.7, 3.1, 2.6, 2, 1.5][i] + 'px');
       const note = names[tuning[i] % 12],
         openPitch = pitch(note, tuning[i]);
-      const label = field(isScale() ? 'button' : 'span', 'xj-tuning', note);
-      label.append(field('sub', '', openPitch.slice(note.length)));
-      if (isScale()) {
-        label.setAttribute('aria-label', '弹奏第 ' + (6 - i) + ' 弦空弦 ' + openPitch);
+      const string = '第 ' + (6 - i) + ' 弦';
+      const label = field(isScale() || isCaged() ? 'button' : 'span', 'xj-tuning', lesson?.hideTuning ? 6 - i : note);
+      if (!lesson?.hideTuning) label.append(field('sub', '', openPitch.slice(note.length)));
+      if (isScale() || isCaged()) {
+        label.dataset.tuning = i;
+        label.setAttribute('aria-label', '弹奏' + string + '空弦' + (lesson?.hideTuning ? '' : ' ' + openPitch));
         label.onclick = () => playOne(locate(i, 0));
       }
       row.setAttribute('role', 'group');
-      row.setAttribute('aria-label', '第 ' + (6 - i) + ' 弦，空弦音 ' + openPitch);
+      row.setAttribute('aria-label', string + (lesson?.hideTuning ? '' : '，空弦音 ' + openPitch));
       row.append(label);
+      if (withMute && (lesson.mute || lesson.pins.has(i + '--1'))) {
+        const mute = field(lesson.mute ? 'button' : 'span', 'xjc-mute');
+        drawLessonPosition(mute, i, -1);
+        row.append(mute);
+      }
       for (const f of frets) {
         const p = locate(i, f);
         const cell = field('button', 'xj-cell');
         row.append(cell);
+        if (isCaged()) {
+          drawLessonPosition(cell, i, f);
+          positions.push(p);
+          continue;
+        }
         let pin, text, info;
         if (isScale()) {
           pin = p.t ? (p.t.step === 0 ? ' root' : '') : ' out';
@@ -306,8 +380,72 @@ function createFretboard(player) {
       }
       board.append(row);
     }
+    if (isCaged()) {
+      if (lesson.line) board.prepend(field('span', 'xjc-octave'));
+      if (lesson.barre != null) board.prepend(field('span', 'xjc-barre'));
+      if (!state.live) positionGuides();
+      // A pick may redraw the lesson. Keep keyboard navigation on the same string.
+      if (focused) {
+        const target = focused.key ? nodeMap.get(focused.key) : board.querySelector('[data-tuning="' + focused.tuning + '"]');
+        target?.focus({ preventScroll: true });
+      }
+    }
     if (state.live) model.focusNeck(neckView);
-    if (isScale()) drawLocator();
+    if (isScale() || isCaged()) drawLocator();
+  }
+
+  function positionGuides() {
+    if (!isCaged()) return;
+    function center(cell) {
+      if (state.live) return [parseFloat(cell.style.left), parseFloat(cell.style.top)];
+      return [cell.offsetLeft + cell.offsetWidth / 2, cell.parentElement.offsetTop + cell.offsetHeight / 2];
+    }
+    function connect(selector, keys) {
+      const guide = board.querySelector(selector);
+      const [a, b] = keys.map((key) => nodeMap.get(key));
+      guide.hidden = !a || !b;
+      if (guide.hidden) return;
+      const [x, y] = center(a);
+      const [u, v] = center(b);
+      guide.style.left = x + 'px';
+      guide.style.top = y + 'px';
+      guide.style.width = Math.hypot(u - x, v - y) + 'px';
+      guide.style.transform = 'translateY(-50%) rotate(' + Math.atan2(v - y, u - x) + 'rad)';
+    }
+    if (lesson.line) connect('.xjc-octave', lesson.line);
+    if (lesson.barre != null) connect('.xjc-barre', ['5-' + lesson.barre, '0-' + lesson.barre]);
+  }
+
+  function startDrag(event) {
+    if (!event.isPrimary || event.button !== 0) return;
+    const cell = event.currentTarget;
+    // Fret widths are unequal, so snap to real column centers, including the open strings.
+    const centers = [...counts.children].map((el) => {
+      const rect = el.getBoundingClientRect();
+      return rect.left + rect.width / 2;
+    });
+    const origin = Number(cell.dataset.key.slice(2)) - first;
+    const moving = [...board.querySelectorAll('.xjc-grab .xj-pin, .xjc-barre')];
+    let delta = 0;
+    board.setPointerCapture(event.pointerId);
+    board.onpointermove = (e) => {
+      if (e.pointerId !== event.pointerId) return;
+      const x = centers[origin] + e.clientX - event.clientX;
+      const index = centers.reduce((best, value, j) =>
+        Math.abs(value - x) < Math.abs(centers[best] - x) ? j : best, origin);
+      if (index - origin === delta) return;
+      delta = index - origin;
+      for (const el of moving) el.style.translate = centers[index] - centers[origin] + 'px';
+    };
+    board.onpointerup = board.onpointercancel = board.onlostpointercapture = (e) => {
+      if (e.pointerId !== event.pointerId || e.target !== board) return;
+      board.onpointermove = board.onpointerup = board.onpointercancel = board.onlostpointercapture = null;
+      for (const el of moving) el.style.translate = '';
+      if (e.type !== 'pointerup' || !cell.isConnected) return;
+      // The board captures the pointer, so the native click no longer lands on a note.
+      if (delta) caged.drag(delta);
+      else cell.click();
+    };
   }
 
   function drawLocator() {
@@ -382,7 +520,7 @@ function createFretboard(player) {
     c.fillRect(0, 0, w, h);
   }
   function mini() {
-    if (!isScale() || isFull()) return;
+    if ((!isScale() && !isCaged()) || isFull()) return;
     const p = pen(one('.xj-mini'));
     if (!p) return;
     const { c, w, h } = p;
@@ -400,16 +538,19 @@ function createFretboard(player) {
       c.fillRect(0, y - 0.33, w, 0.66);
       if (isBlank()) continue;
       for (let f = 0; f < fretCount; f++) {
-        const t = tones.find((t) => t.pc === (tuning[i] + f) % 12);
-        if (!t) continue;
+        const key = i + '-' + f;
+        const pin = lesson?.pins.get(key);
+        const t = isScale() && tones.find((t) => t.pc === (tuning[i] + f) % 12);
+        if (!t && !pin) continue;
+        const base = isCaged() ? pin.css?.split(' ').includes('root') : !t.step;
         const x = ((0.5 + f) * w) / fretCount;
         c.globalAlpha = state.solo != null && state.solo !== t.pc ? 0.23 : 1;
-        const playing = picked && picked.f === f && picked.i === i;
-        c.fillStyle = playing || !t.step ? gold : pearl;
+        const playing = isCaged() ? marked === key : picked?.key === key;
+        c.fillStyle = playing || base ? gold : pearl;
         c.beginPath();
-        c.arc(x, y, playing ? 3.5 : !t.step ? 2.95 : 1.8, 0, Math.PI * 2);
+        c.arc(x, y, playing ? 3.5 : base ? 2.95 : 1.8, 0, Math.PI * 2);
         c.fill();
-        if (!t.step) {
+        if (base) {
           c.fillStyle = ground;
           c.beginPath();
           c.arc(x, y, 1, 0, Math.PI * 2);
@@ -420,16 +561,29 @@ function createFretboard(player) {
     }
   }
 
+  function mark(key) {
+    if (!isCaged()) return;
+    marked = key;
+    if (entering) return;
+    const cell = key && nodeMap.get(key);
+    board.querySelectorAll('.playing').forEach((el) => el.classList.remove('playing'));
+    if (cell) cell.classList.add('playing');
+    if (cell?.hasAttribute('data-open')) cell.parentElement.firstElementChild.classList.add('playing');
+    for (const el of counts.children) el.classList.toggle('xj-on', el.dataset.fret === key?.slice(2));
+    mini();
+  }
+
   function light() {
+    if (isCaged()) return mark(marked);
     one('.xj-play-icon').hidden = demo;
     one('.xj-stop-icon').hidden = !demo;
     one('.xj-action').textContent = demo ? '停止' : isScale() ? '听音阶' : '下扫';
-    all('[data-tone]').forEach((button) => {
+    all('.xj-notes [data-tone]').forEach((button) => {
       const pc = Number(button.dataset.tone);
       pressed(button, state.solo === pc);
       button.classList.toggle('xj-now', picked?.m % 12 === pc);
     });
-    all('[data-fret]').forEach((el) => el.classList.toggle('xj-on', picked?.f === Number(el.dataset.fret)));
+    all('.xj-counts [data-fret]').forEach((el) => el.classList.toggle('xj-on', picked?.f === Number(el.dataset.fret)));
     all('.xj-tuning').forEach((el, row) => {
       el.classList.toggle('playing', isScale() && picked?.f === 0 && picked.i === tuning.length - 1 - row);
     });
@@ -458,6 +612,7 @@ function createFretboard(player) {
   }
 
   function playOne(p) {
+    if (isCaged()) return caged.pick(p.i, p.f);
     if (demo) silence();
     state.solo = null;
     picked = p;
@@ -466,6 +621,7 @@ function createFretboard(player) {
   }
 
   function stop() {
+    if (isCaged()) return caged.stop();
     silence();
     light();
   }
@@ -536,40 +692,67 @@ function createFretboard(player) {
           const labelSpacing = Math.max(spacing, 20);
           label.style.top = top + (2.5 - p.i) * (labelSpacing - spacing) + 'px';
           label.style.setProperty('--spacing', labelSpacing + 'px');
+          const mute = nodeMap.get(p.i + '--1');
+          if (mute) mute.style.top = label.style.top;
         }
       }
+      positionGuides();
     },
   };
 
   function draw() {
     width = app.clientWidth;
-    ({ first, span } = fretRange(width, isScale() ? state.start : 0, isFull()));
+    const start = isCaged() ? cagedView.start : isScale() ? state.start : 0;
+    ({ first, span } = fretRange(width, start, isFull()));
     if (isScale() && !isFull()) state.start = first;
-    tones = scaleTones(state.pc, state.type);
+    if (isCaged()) {
+      if (!isFull()) cagedView.start = first;
+      const viewport = { first, span, full: isFull(), live: state.live };
+      lesson = caged.prepare(viewport);
+      if (state.live && !lesson.allow3D) {
+        cagedView.live = false;
+        setLive(false);
+        lesson = caged.prepare({ ...viewport, live: false });
+      }
+    } else tones = scaleTones(state.pc, state.type);
     board.hidden = false;
     drawControls();
     drawNeck();
     light();
   }
 
+  function show(options = {}) {
+    const { start, full } = cagedView;
+    Object.assign(cagedView, options);
+    cagedView.live = Boolean(cagedView.live && model?.has3D);
+    if (!isCaged() || entering) return;
+    if (cagedView.live !== state.live) setLive(cagedView.live);
+    draw();
+    if (state.live && (start !== cagedView.start || full !== isFull())) model.reset();
+  }
+
   function move(start) {
+    if (isCaged()) return show({ start });
     change({ start });
     if (state.live) model.reset();
   }
 
-  for (const button of all('[data-mode]')) {
+  const caged = window.createCaged({
+    player, app, redraw: () => show(), show, mark,
+  });
+  for (const button of all('.xj-modes [data-mode]')) {
     button.onclick = () => {
       if (button.dataset.mode !== state.mode) changeMode(button.dataset.mode);
     };
   }
-  for (const button of all('[data-range]')) {
+  for (const button of all('.xj-tools [data-range]')) {
     button.onclick = () => {
       if (state.range === button.dataset.range) return;
       change({ range: button.dataset.range });
       if (state.live) model.reset();
     };
   }
-  for (const button of all('[data-label]')) {
+  for (const button of all('.xj-tools [data-label]')) {
     button.onclick = () => {
       state.label = button.dataset.label;
       if (isBlank()) {
@@ -582,20 +765,25 @@ function createFretboard(player) {
   tonic.onchange = () => change({ pc: Number(tonic.value), solo: null });
   kind.onchange = () => change({ type: kind.value, solo: null });
   rail.oninput = () => move(Number(rail.value));
-  one('.xj-left').onclick = () => move(state.start - 1);
-  one('.xj-right').onclick = () => move(state.start + 1);
+  one('.xj-left').onclick = () => move(first - 1);
+  one('.xj-right').onclick = () => move(first + 1);
   play.onclick = playDemo;
   modelButton.hidden = !model?.has3D;
-  modelButton.onclick = () => changeMode('scale', !state.live);
+  modelButton.onclick = () => isCaged() ? show({ live: !state.live }) : changeMode('scale', !state.live);
 
   board.addEventListener('keydown', (event) => {
-    if (!isScale() || !event.target.dataset.key) return;
+    const key = event.target.dataset.key;
+    if ((!isScale() && !isCaged()) || !key) return;
     const delta = { ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[event.key];
     if (!delta) return;
     event.preventDefault();
-    const [i, f] = event.target.dataset.key.split('-').map(Number);
-    const next = f + delta[1];
-    if (next < 0 || next >= fretCount) return;
+    const i = Number(key[0]), f = Number(key.slice(2));
+    const next = f < 0 && delta[1] > 0 ? first : f + delta[1];
+    if (next < 0) {
+      if (isCaged() && lesson.mute && next === -1) nodeMap.get(i + delta[0] + '--1')?.focus();
+      return;
+    }
+    if (next >= fretCount) return;
     if (next < first || next >= first + span) move(first + delta[1]);
     nodeMap.get(i + delta[0] + '-' + next)?.focus();
   });
@@ -606,13 +794,19 @@ function createFretboard(player) {
     if (active()) stop();
   });
   new ResizeObserver(() => {
-    if (active() && width !== app.clientWidth) change({});
+    if (!active() || width === app.clientWidth) return;
+    if (isCaged()) draw();
+    else change({});
   }).observe(app);
-  new ResizeObserver(wood).observe(one('.xj-grain'));
+  new ResizeObserver(() => {
+    wood();
+    if (!state.live) positionGuides();
+  }).observe(one('.xj-grain'));
 
   one('.xj-modes').hidden = false;
   if (location.hash === '#scale-blank') state.label = 'blank';
   if (location.hash === '#scale' || location.hash === '#scale-blank') changeMode('scale');
+  if (/^#caged(?:-|$)/.test(location.hash)) changeMode('caged');
   return {
     get active() {
       return active();
