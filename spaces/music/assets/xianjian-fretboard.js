@@ -315,7 +315,7 @@ function createFretboard(player) {
     nodeMap.clear();
     board.replaceChildren();
     board.classList.toggle('dot', isScale() && state.label === 'dot');
-    const withMute = isCaged() && (lesson.mute || tuning.some((_, i) => lesson.pins.has(i + '--1')));
+    const withMute = isCaged() && (lesson.mute || lesson.reserveMute || tuning.some((_, i) => lesson.pins.has(i + '--1')));
     app.classList.toggle('xjc-with-mute', withMute);
     app.classList.toggle('xjc-tuning-hidden', Boolean(lesson?.hideTuning));
     // Audio and chord shapes run low to high. The uppermost visual string is high E.

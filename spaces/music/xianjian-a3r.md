@@ -69,6 +69,8 @@ date: 2026-12-14
 
 用键盘时，`2`、`1`、`5`、`6` 分别对应 C、G、Am、F。按住数字键再扫弦，松开就回到锁定的和弦。`↓` 下扫，`↑` 上扫，`X` 停止琴弦余音。节拍器要在 BPM 菜单里单独点「停止打拍」。
 
+想看着下一和弦提前准备，可以打开 [CAGED 伴奏时间轴](./assets/xianjian-a3r.html#caged-9.1)，跟着同一组和弦再弹一遍。也可以[只用三根弦换和弦](./caged.md#用同一组和弦练伴奏即兴和编配)，试试从 Am 换到 F 时，怎样只移动 2 弦上的一个音。
+
 ## 模型与音色
 
 《弦间》的 3D 原声吉他外观参考 [Yamaha A3R ARE 复古原木色款](https://www.yamaha.com.cn/products/show/559/)，旋钮仅作展示。演奏指南标注的音源是 [Meta Steel Guitar](https://github.com/facebookincubator/Meta-open-sound/tree/main/systems/instruments/meta-steel-guitar) 的钢弦吉他采样（CC0），适合比较音高与和弦，不能据此判断 A3R 实琴的音色。

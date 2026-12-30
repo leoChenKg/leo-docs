@@ -2,6 +2,7 @@
 function createCagedCourse({ tuning, names }, music) {
   const { forms, points: fretboard } = music;
   const chords = majorKeys;
+  const tasks = createCagedTasks(music);
   const lessons = [
     {
       id: '1.1',
@@ -330,6 +331,62 @@ function createCagedCourse({ tuning, names }, music) {
       text: '以同根音的大三和弦为参照。先听三音有没有改变，再听是否多了七音。遇到挂和弦，试着听二音或四音回到三音时的距离。',
       task: '先听 C 与 Cm 的对比，再换七和弦和挂和弦。练习时交替点「听参考」和「听题目」，判断两次的和弦是否相同。',
     },
+    {
+      id: '9.1',
+      title: '在低把位弹四个和弦',
+      type: 'openLoop',
+      text: '在 C 大调里，I、V、vi、IV 分别是 C、G、Am、F。每个和弦弹一小节，数满四拍就换。低把位可以用空弦，也可以用横按。F 用 4 到 1 弦的 3、2、1、1 品，食指小横按两根弦。',
+      task: '选「低把位」，点「听示范」，跟着数拍。再点「跟着弹」，换到 F 时让 6、5 弦保持安静，第四小节结束后回到 C。',
+    },
+    {
+      id: '9.2',
+      title: '用局部三和弦弹完整进行',
+      type: 'localLoop',
+      text: '固定 3、2、1 弦与 3～6 品，每个和弦只弹三个音。C、G、Am、F 依次按 5 5 3、4 3 3、5 5 5、5 6 5。根音可以在中间或最高声部。',
+      task: '选「局部三和弦」，先逐弦听每个和弦，再保持同一个把位弹四小节。回听时检查每次换和弦有没有漏掉三音。',
+    },
+    {
+      id: '9.3',
+      title: '保留共同音，就近连接',
+      type: 'closeMove',
+      text: '把每根弦移动的品数相加，就能比较两种换法。Am 的 5 5 5 到 F 的 5 6 5，3 弦的 C 和 1 弦的 A 都保留，只把 2 弦的 E 升高一品到 F。',
+      task: '选「就近连接」，先看哪些弦不用动，再按箭头移动其余的音。听完 Am 到 F，试着自己找 F 回到 C 的走法。',
+    },
+    {
+      id: '9.4',
+      title: '每小节先落在根音',
+      type: 'landRoot',
+      text: '换和弦时先弹一个能听清和声方向的音。C、G、Am、F 的根音依次是 C、G、A、F。小三和弦的根音也按和弦名找。',
+      task: '先唱出四个根音，再在每小节第一拍弹出一个。试着在不同弦上找到同名音，挑换把最少的一条路线。',
+    },
+    {
+      id: '9.5',
+      title: '把落点换成其他和弦音',
+      type: 'landTone',
+      text: '除了根音，三音和五音也能当作落点。例如从 C 到 G，可以让 E 走到 D，也可以把共同音 G 留在原位。',
+      task: '每小节只选一个当前和弦音。第二遍换掉两个落点，回听哪一条旋律更连贯。',
+    },
+    {
+      id: '9.6',
+      title: '用五声音阶连接前后和弦',
+      type: 'linkPentatonic',
+      text: '先定前后两个和弦的落点，中间加一个调内五声音阶音。C 大调五声音阶是 C、D、E、G、A。从 C 到 G 可以弹 E、D、B。最后的 B 来自 G 和弦。',
+      task: '在换和弦前弹出起音和过渡音，新小节第一拍落到下一和弦音。试着换一个过渡音，再关闭提示自由演奏。',
+    },
+    {
+      id: '9.7',
+      title: '为固定高音配和弦',
+      type: 'topVoice',
+      text: '把 1 弦 3 品的 G 留给旋律，在它下方加入 C 和 E。可以重复和弦音，也可以让三音或五音在最低声部。跨弦时要听实际音高。',
+      task: '先单弹指定的高音，再加入下面的声部。逐弦核对组成音，试两种低音不同的配法，听旋律是否仍在最上方。',
+    },
+    {
+      id: '9.8',
+      title: '让高音旋律贯穿四小节',
+      type: 'arrange',
+      text: '把四个和弦的最高音连起来就是一条旋律。3、2、1 弦上的 C、G、Am、F 可以让 1 弦依次弹 G、G、A、A，其余两根弦补齐和声。',
+      task: '先只弹四个高音，再逐个加入下面的两个声部。按顺序连弹，回听时检查高音旋律和换和弦的时机。',
+    },
   ];
 
   const noteTypes = ['name', 'find', 'all', 'octave', 'unison', 'bass'];
@@ -340,7 +397,32 @@ function createCagedCourse({ tuning, names }, music) {
   const arpTypes = ['chordTones', 'follow', 'degrees', 'memory', 'descend', 'arpBridge'];
   const scaleTypes = ['addPenta', 'addScale', 'extract', 'scaleDegree', 'scaleRun', 'relative', 'scaleBridge'];
   const extensionTypes = ['changeThird', 'addSeventh', 'suspend', 'formula', 'repair', 'construct', 'hear'];
-  const groups = [noteTypes, openTypes, moveTypes, linkTypes, triadTypes, arpTypes, scaleTypes, extensionTypes];
+  const progressionTypes = [
+    'openLoop',
+    'localLoop',
+    'closeMove',
+    'landRoot',
+    'landTone',
+    'linkPentatonic',
+    'topVoice',
+    'arrange',
+  ];
+  const groups = [
+    noteTypes,
+    openTypes,
+    moveTypes,
+    linkTypes,
+    triadTypes,
+    arpTypes,
+    scaleTypes,
+    extensionTypes,
+    progressionTypes,
+  ];
+  const earlierStageCounts = new Map([
+    [2, 5],
+    [3, 7],
+    [4, 8],
+  ]);
   const position = (i, f) => 6 - i + ' 弦' + (f < 0 ? '不弹' : f === 0 ? '空弦' : ' ' + f + ' 品');
   const pitchName = (m) => names[m % 12] + (Math.floor(m / 12) - 1);
   const fretText = (f) => (f < 0 ? '×' : String(f));
@@ -1159,7 +1241,9 @@ function createCagedCourse({ tuning, names }, music) {
   }
 
   /**
-   * @returns {{ type:string, kind:string, prompt:string, hint:string, explain:string, answer:string[],
+   * @returns {{ type:string, kind:string, prompt:string, hint:string, explain:string, answer:string[] | string[][],
+   *   steps?:{index:number, name:string, pc:number, count:number, prompt:string, hint:string, top?:string,
+   *     strings?:string, solutions:string[][], previous?:string[], moves?:number, free?:boolean}[],
    *   start:number, max:number, pc:number, shape?:string, offset?:number, given?:string[], choices?:string[],
    *   strings?:string, inversion?:number, solutions?:string[][], minor?:boolean, layer?:string, cross?:boolean,
    *   min?:number, exact?:boolean, quality?:string, simple?:boolean, sample?:string[], reference?:string[],
@@ -1184,8 +1268,7 @@ function createCagedCourse({ tuning, names }, music) {
       ...options,
     };
     if (type === 'mixed') {
-      const stages =
-        options.legacy === true ? 3 : options.legacy === 2 ? 5 : options.legacy === 3 ? 7 : groups.length;
+      const stages = options.legacy === true ? 3 : (earlierStageCounts.get(options.legacy) ?? groups.length);
       type = pick(groups.slice(0, stages).flat());
     }
     if (noteTypes.includes(type)) return noteQuestion(type, settings, pick);
@@ -1196,6 +1279,7 @@ function createCagedCourse({ tuning, names }, music) {
     if (triadTypes.includes(type)) return voicingQuestion(type, settings, pick);
     if (arpTypes.includes(type) || scaleTypes.includes(type)) return melodyQuestion(type, settings, pick);
     if (extensionTypes.includes(type)) return extensionQuestion(type, settings, pick);
+    if (progressionTypes.includes(type)) return tasks.make(type, settings, pick);
     throw new RangeError('未知题型 ' + type);
   }
 
@@ -1338,6 +1422,7 @@ function createCagedCourse({ tuning, names }, music) {
   }
 
   function grade(q, selected) {
+    if (q.kind === 'progression') return tasks.grade(q, selected);
     if (q.kind === 'path') return gradePath(q, selected);
     const ordered = q.kind === 'order';
     const values = ordered ? selected : [...new Set(selected)];
