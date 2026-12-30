@@ -90,7 +90,6 @@ function createCaged({ player, app, redraw, show, mark }) {
   const degrees = ['1', '3', '5'];
   const ids = lessons.map((l) => l.id);
   const labels = { name: '音名', pitch: '音高', degree: '级数', dot: '圆点', blank: '空指板' };
-  const storageKey = 'xianjian:caged:v1';
   const embedded = window.parent !== window;
   const initial = location.hash.slice(7);
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -99,7 +98,6 @@ function createCaged({ player, app, redraw, show, mark }) {
   const place = (p) => 6 - p.i + ' 弦 ' + (p.f ? p.f + ' 品' : '空弦');
   const sound = (p, pc = 0) => pitch(nameOf(p.m, pc), p.m);
   const signed = (n) => (n > 0 ? '+' + n : String(n));
-  let progress = { last: ids[0], levels: {}, misses: [] };
   const bands = document.createElement('div');
   bands.className = 'xc-bands';
   app.querySelector('.xj-counts').before(bands);
@@ -151,56 +149,24 @@ function createCaged({ player, app, redraw, show, mark }) {
   const extensionType = (type) => groups[7].includes(type);
   const hiddenChord = (a) => a && extensionType(a.q.type) && a.q.kind === 'choice' && !a.submitted;
   const pathType = (type) => groups[5].includes(type) || groups[6].includes(type);
-  const setLevel = (value) => {
-    progress.levels[lesson.id] = Math.max(progress.levels[lesson.id] || 0, value);
-    save();
-  };
-  function save() {
-    const data = JSON.stringify({ ...progress, version: 5 });
-    if (embedded) window.parent.postMessage({ type: 'xianjian:progress-write', data }, '*');
-    else
-      try {
-        localStorage.setItem(storageKey, data);
-      } catch {
-        /* Private browsing may disable storage. */
+  const records = createCagedProgress(
+    { ids, levels, types, forms, stringGroups, major, qualities: music.qualities },
+    (next, first) => {
+      progress = next;
+      if (first) restored = true;
+      if (!touched && (first || !active)) {
+        resume();
+        if (active && tab === 'learn') return showLesson(lesson.id);
       }
-  }
-  // Only restore bounded question parameters. Prompts and answers are always
-  // regenerated locally, never interpreted as markup from browser storage.
-  function read(data) {
-    try {
-      const record = JSON.parse(data);
-      if (!record || !ids.includes(record.last)) return;
-      progress.last = record.last;
-      for (const id of ids) {
-        const v = record.levels?.[id];
-        if (Number.isInteger(v) && levels[v]) progress.levels[id] = v;
-      }
-      if (Array.isArray(record.misses))
-        progress.misses = record.misses
-          .filter(
-            (r) =>
-              r &&
-              Object.hasOwn(types, r.type) &&
-              Number.isInteger(r.seed) &&
-              (r.shape == null || forms.includes(r.shape)) &&
-              (r.strings == null || (typeof r.strings === 'string' && Object.hasOwn(stringGroups, r.strings))) &&
-              (r.pc == null || (Number.isInteger(r.pc) && major[r.pc])) &&
-              (r.lesson == null || ids.includes(r.lesson)) &&
-              (r.quality == null || music.qualities.includes(r.quality)) &&
-              (r.simple == null || typeof r.simple === 'boolean') &&
-              (r.minor == null || typeof r.minor === 'boolean') &&
-              [undefined, 5, 12, 20].includes(r.max) &&
-              [undefined, 0, 1, 2].includes(r.variant),
-          )
-          .slice(-40)
-          .map((r) => {
-            if (r.type !== 'mixed' || r.legacy || record.version === 5) return r;
-            return { ...r, legacy: [2, 3, 4].includes(record.version) ? record.version : true };
-          });
-    } catch {
-      /* Invalid records can be discarded. */
-    }
+      if (!active) return;
+      drawMenu();
+      if (tab === 'practice' && !round) drawPanel();
+      if (dialog.open && dialog.querySelector('.xc-record')) history();
+    },
+  );
+  let progress = records.current();
+  function save(change) {
+    progress = records.update(change);
   }
   function resume() {
     const id = ids.includes(initial) ? initial : progress.last;
@@ -209,24 +175,6 @@ function createCaged({ player, app, redraw, show, mark }) {
     study = studyDefaults();
   }
   resume();
-  if (!embedded) {
-    try {
-      read(localStorage.getItem(storageKey));
-      resume();
-    } catch {}
-  } else {
-    function restore(e) {
-      if (e.source !== window.parent || e.data?.type !== 'xianjian:progress') return;
-      window.removeEventListener('message', restore);
-      restored = true;
-      if (touched) return;
-      read(e.data.data);
-      resume();
-      if (active && tab === 'learn') showLesson(lesson.id);
-    }
-    window.addEventListener('message', restore);
-    window.parent.postMessage({ type: 'xianjian:progress-read' }, '*');
-  }
 
   function studyDefaults() {
     const id = lesson.id;
@@ -274,12 +222,7 @@ function createCaged({ player, app, redraw, show, mark }) {
   }
   function exploreFromLesson() {
     const q = question();
-    if (q?.q.kind === 'progression') {
-      const { type, pc, group, route, steps } = q.q;
-      const s = cagedJamDefaults(type, pc, group);
-      if (s.approach === 'near' && route) s.approach = 'local';
-      return { ...s, route, bar: steps[q.step].index };
-    }
+    if (q?.q.kind === 'progression') return jam.fromQuestion(q.q, q.step);
     if (q && extensionType(q.q.type)) {
       const { type, shape, offset, quality, simple } = q.q;
       // A blind comparison must open at the same reference for every answer.
@@ -1048,9 +991,6 @@ function createCaged({ player, app, redraw, show, mark }) {
     if (a.retry) return;
     const correct = a.result?.ok && !a.reviewed && !skip;
     const helped = a.hint || a.assisted;
-    const same = (r) => r.seed === recipe.seed && r.type === recipe.type;
-    progress.misses = progress.misses.filter((r) => !same(r));
-    if (!correct) progress.misses = [...progress.misses, recipe].slice(-40);
     if (tab === 'practice') {
       round.total++;
       if (skip) round.skipped++;
@@ -1061,11 +1001,13 @@ function createCaged({ player, app, redraw, show, mark }) {
         round.errors.push(recipe);
         round.weak.add(a.q.type);
       }
-    } else if (correct) {
-      setLevel(helped ? 2 : phase + 1);
-      return;
     }
-    save();
+    save({
+      recipe,
+      missed: !correct,
+      lesson: tab === 'learn' ? lesson.id : undefined,
+      level: correct ? (helped ? 2 : phase + 1) : 1,
+    });
   }
   function submit(reveal = false) {
     const a = question();
@@ -1267,10 +1209,9 @@ function createCaged({ player, app, redraw, show, mark }) {
     lesson = lessons[ids.indexOf(id)];
     openStage = stepOf(lesson);
     menu = false;
-    progress.last = lesson.id;
     phase = step;
     tab = 'learn';
-    setLevel(1);
+    save({ lesson: id, level: 1 });
     if (step) {
       quiz = fresh(
         { type: lesson.type, lesson: id, variant: step - 1, seed: seed() },
@@ -1543,7 +1484,7 @@ function createCaged({ player, app, redraw, show, mark }) {
       strings: q.strings,
       min: q.min,
       max: q.min != null ? q.max : undefined,
-      hideTuning: !submitted && q.type === 'name',
+      hideTuning: !submitted && q.hideTuning,
       mute: q.kind === 'grip',
       allow3D: false,
     };
@@ -2011,8 +1952,7 @@ function createCaged({ player, app, redraw, show, mark }) {
         return;
       case 'reset':
         dialog.close();
-        progress = { last: ids[0], levels: {}, misses: [] };
-        save();
+        save({ reset: true });
         round = null;
         tab = 'learn';
         phase = 0;
@@ -2202,6 +2142,7 @@ function createCaged({ player, app, redraw, show, mark }) {
       if (action === 'jamGroup') s.group = value;
       if (action === 'approach') s.approach = value;
       s.route = action === 'position' ? Number(value) : 0;
+      s.questionRoute = null;
       s.beat = 0;
       s.take = [];
       render(lessonView());
@@ -2289,11 +2230,7 @@ function createCaged({ player, app, redraw, show, mark }) {
       active = true;
       shell.hidden = false;
       part('board').append(app);
-      if (tab === 'learn') {
-        progress.last = lesson.id;
-        if (!progress.levels[lesson.id]) progress.levels[lesson.id] = 1;
-        if (restored || touched) save();
-      }
+      if (tab === 'learn' && (restored || touched)) save({ lesson: lesson.id, level: 1 });
       drawMenu();
       drawPanel();
       show(question() ? { start: hintStart(question()), full: false } : lessonView());

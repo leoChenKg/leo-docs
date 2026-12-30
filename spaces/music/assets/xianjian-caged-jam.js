@@ -12,6 +12,7 @@ function cagedJamDefaults(type, tonic = 0, strings = '321') {
     lock: '',
     approach: type === 'openLoop' ? 'open' : type === 'closeMove' ? 'near' : 'local',
     route: 0,
+    questionRoute: null,
     bar: type === 'closeMove' ? 2 : 0,
     beat: 0,
     focus: hints[type] || 'grip',
@@ -23,7 +24,21 @@ function cagedJamDefaults(type, tonic = 0, strings = '321') {
 function createCagedJam(music, { button, group, select, line, ranges, byKey, roots, place, stringGroups }) {
   const progression = createCagedProgression(music);
   const routes = (s) => progression.positions(s.tonic, s.group);
-  const region = (s) => (s.approach === 'open' ? progression.open(s.tonic) : routes(s)[s.route]);
+  const region = (s) =>
+    s.questionRoute ?? (s.approach === 'open' ? progression.open(s.tonic) : routes(s)[s.route]);
+  function fromQuestion(q, stepIndex) {
+    const { index } = q.steps[stepIndex];
+    const s = { ...cagedJamDefaults(q.type, q.pc, q.group), route: q.route, bar: index };
+    if (q.type === 'closeMove') {
+      // The shortest move from the given chord may differ from the loop's
+      // voicing. Replace only that destination, leaving the cached route intact.
+      const chords = routes(s)[s.route].chords.slice();
+      chords[index] = { ...chords[index], notes: q.answer[stepIndex].map((key) => byKey.get(key)) };
+      s.bar = (index + chords.length - 1) % chords.length;
+      s.questionRoute = { chords, min: q.min, max: q.max };
+    }
+    return s;
+  }
   const high = (c) => c.notes.reduce((a, b) => (a.m > b.m ? a : b));
   const area = ({ min, max }) => music.points.filter((p) => p.f >= min && p.f <= max);
   const name = (p, pc) => music.nameOf(p.m, pc);
@@ -51,6 +66,7 @@ function createCagedJam(music, { button, group, select, line, ranges, byKey, roo
             .join(' ');
     } else if (s.focus !== 'off') {
       const strings = s.approach === 'open' ? '654321' : s.group;
+      let moves = 0;
       for (const string of strings) {
         const i = 6 - Number(string);
         const from = a.notes.find((n) => n.i === i),
@@ -59,12 +75,14 @@ function createCagedJam(music, { button, group, select, line, ranges, byKey, roo
         let movement = ' → ' + (to?.f ?? '×');
         if (from && to) {
           const d = to.f - from.f;
+          moves += Math.abs(d);
           movement = d ? ' ' + (d > 0 ? '↑' : '↓') + Math.abs(d) + ' 至 ' + to.f : ' 保持';
         }
         detail += '<span>' + string + ' 弦 ' + (from?.f ?? '×') + movement + '</span>';
       }
       if (s.focus === 'top')
         detail += '<b>高音 ' + name(high(a), s.tonic) + ' → ' + name(high(b), s.tonic) + '</b>';
+      else if (s.questionRoute) detail += '<span>本次共移 ' + moves + ' 品</span>';
       else if (s.approach === 'near') detail += '<span>全圈共移 ' + cost + ' 品</span>';
     }
     return '<strong>第 ' + (s.beat + 1) + ' / ' + beats + ' 拍　' + a.name + ' → ' + b.name + '</strong>' + detail;
@@ -366,6 +384,7 @@ function createCagedJam(music, { button, group, select, line, ranges, byKey, roo
     return '';
   }
   return {
+    fromQuestion,
     region,
     controls,
     sync,

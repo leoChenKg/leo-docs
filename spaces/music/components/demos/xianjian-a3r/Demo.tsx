@@ -21,35 +21,72 @@ export default function GuitarDemo({ caged = false }: { caged?: boolean }) {
   const [entry, setEntry] = useState<Entry | null>(null);
   const [mode, setMode] = useState<keyof typeof hints>('guitar');
   const frame = useRef<HTMLIFrameElement>(null);
+  const playerReady = useRef(false);
   const action = caged ? '学习 CAGED' : '开始弹奏';
   const open = (target: Entry) => {
     setMode(target === 'guitar' || target === 'scale' ? target : 'caged');
     setEntry(target);
   };
-  const close = () => setEntry(null);
+  const close = () => {
+    // The player may still have edits queued behind an earlier save.
+    const player = frame.current?.contentWindow;
+    if (player && playerReady.current) player.postMessage({ type: 'xianjian:close' }, '*');
+    else setEntry(null);
+  };
 
   useEffect(() => {
     if (!entry) return;
     // The sandboxed player has an opaque origin and cannot use localStorage directly.
+    function refresh() {
+      const player = frame.current?.contentWindow;
+      if (!player) return;
+      try {
+        player.postMessage({ type: 'xianjian:progress', data: localStorage.getItem(progressKey) }, '*');
+      } catch {
+        player.postMessage({ type: 'xianjian:progress', unavailable: true }, '*');
+      }
+    }
+    function onStorage(event: StorageEvent) {
+      if (event.key === progressKey || event.key === null) refresh();
+    }
     function onMessage(event: MessageEvent) {
       const player = frame.current?.contentWindow;
       if (!player || event.source !== player) return;
-      const { type, mode, data } = event.data ?? {};
+      const { type, mode, base, data } = event.data ?? {};
       if (type === 'xianjian:mode') {
         if (mode === 'guitar' || mode === 'chord' || mode === 'scale' || mode === 'caged') setMode(mode);
+      } else if (type === 'xianjian:closed') {
+        setEntry(null);
       } else if (type === 'xianjian:progress-read') {
-        let saved = null;
-        try { saved = localStorage.getItem(progressKey); } catch { /* Storage may be blocked. */ }
-        player.postMessage({ type: 'xianjian:progress', data: saved }, '*');
-      } else if (type === 'xianjian:progress-write') {
-        try {
-          if (data === null) localStorage.removeItem(progressKey);
-          else if (typeof data === 'string') localStorage.setItem(progressKey, data);
-        } catch { /* Keep the current session usable without persistent storage. */ }
+        playerReady.current = true;
+        refresh();
+      } else if (type === 'xianjian:progress-write' && typeof data === 'string') {
+        // A different tab may have saved while the iframe was answering.
+        // Return its snapshot for the player to reapply only the pending edits.
+        const commit = () => {
+          const type = 'xianjian:progress-result';
+          try {
+            const latest = localStorage.getItem(progressKey);
+            const saved = latest === base;
+            if (saved) localStorage.setItem(progressKey, data);
+            player.postMessage({ type, saved, data: saved ? data : latest }, '*');
+          } catch {
+            player.postMessage({ type, unavailable: true }, '*');
+          }
+        };
+        if (navigator.locks) void navigator.locks.request(progressKey, commit).catch(commit);
+        else commit();
       }
     }
     window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('focus', refresh);
+    return () => {
+      playerReady.current = false;
+      window.removeEventListener('message', onMessage);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('focus', refresh);
+    };
   }, [entry]);
 
   return <>

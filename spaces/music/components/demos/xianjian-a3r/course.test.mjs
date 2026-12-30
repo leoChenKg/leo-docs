@@ -111,6 +111,7 @@ test('Pitch, pitch class and octave exercises accept exactly the specified posit
         const q = make(type, { max, pc, seed: pc });
         checkQuestion(q);
         if (q.kind === 'choice') {
+          assert.equal(q.hideTuning, true);
           assert.equal(q.answer[0], names[midi(q.given[0]) % 12]);
           if (type === 'bass') {
             assert.match(q.given[0], /^[01]-/);
@@ -145,6 +146,7 @@ test('Open forms distinguish muted, open and unselected strings and include open
     for (const type of ['identify', 'roots', 'complete', 'restore', 'string']) {
       const q = make(type, { shape, seed: 0 });
       checkQuestion(q);
+      assert.equal(!!q.hideTuning, type === 'string');
       if (q.kind === 'grip') assert.deepEqual([...q.answer], expected);
       else assert.deepEqual([...q.given], expected);
       if (type === 'roots')
